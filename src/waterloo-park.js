@@ -1,6 +1,7 @@
 import { driveTrees, driveWest } from "./seagram-west.js";
 import * as T from "three";
 import { parkTrees } from "./park-trees.js";
+import { parkNuts } from "./park-nuts.js";
 import { planWalls } from "./plan-walk.js";
 import { parkWalls } from "./park-walls.js";
 import { silverFountains } from "./park-finish.js";
@@ -140,6 +141,7 @@ export function waterlooPark(b, t, data) {
   banks(b.walls);
   planWalls(b.walls, parkWalls);
   silverFountains(b.group);
+  parkNuts(b, t);
 }
 
 const tones = {

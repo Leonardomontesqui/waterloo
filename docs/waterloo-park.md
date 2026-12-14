@@ -40,6 +40,18 @@ The City's photo listings show the timber and painted curved brackets of the [Hi
 
 The [City aerial of the first circuit phase](https://www.engagewr.ca/waterloo-park-circuit/council-approves-phase-1) shows the skate plaza, central tree well, shade structures and Harvest Tables. The two lower runs, short stairs and banked perimeter follow the 2018 ground and surface returns. The measured cross sections have a smooth walking surface through the step set. [Seferian's site photos](https://seferiandesign.com/waterloo-park-west-water-play/) guided the spray fixtures, artificial turf islands and tensioned canopy. The shade cloth is up for summer. The seven small jets are representative. The [tables](https://anc.ca.apm.activecommunities.com/activewaterloo/reservation/search/detail/348) extend about 17 metres on either side of the path. The spring aerial resolved the basketball key lines, seating, Bauer lot islands, access aisles and striping. Parked cars follow the occupied stalls on that flight.
 
+### Nuts at the Harvest Tables
+
+Ted Fullerton's [Nuts](https://bau-xi.com/blogs/news/ted-fullerton-commission-for-the-city-of-waterloo), installed in 2017, puts a small bronze squirrel on the end of one Harvest Table and a much larger acorn on the other. [CBC's report](https://www.cbc.ca/news/canada/kitchener-waterloo/waterloo-park-public-art-long-picnic-table-1.4238628) describes the two tables facing one another. `src/park-nuts.js` places both on the ends beside the cross path. I found no published dimensions. The 0.55 m squirrel, 1 m acorn, their poses and the choice of ends are estimates.
+
+| Before | Current |
+| --- | --- |
+| ![Harvest Tables without the bronzes](views/park-nuts-before.jpg) | ![Squirrel and acorn facing across the path](views/park-nuts.jpg) |
+
+![The acorn](views/park-nuts-acorn.jpg)
+
+![The squirrel](views/park-nuts-squirrel.jpg)
+
 ## Waterloo Tennis Club and cricket pitch
 
 The [Ontario Tennis Association listing](https://www.tennisontario.com/clubs/get-on-the-court/find-a-club/waterloo-tennis-club) confirms six permanent courts under the dome and six outdoor green clay courts. The dome uses the measured profile every two metres along its short axis, with a height of 11.2 m at the centre. The paired leaf opening connects the indoor courts to the south passage. The divider net spacing, indoor colour and entry fittings are estimates. The clubhouse dormers, verandah and deck follow the [club anniversary photos](https://ontennis.ca/articles/2018/WaterlooTC18.html). The clubhouse and plant room are closed exteriors. The three outdoor terraces are at +0.336, −1.477 and −1.985 m. Openings through the backstops lead onto the north walk.
