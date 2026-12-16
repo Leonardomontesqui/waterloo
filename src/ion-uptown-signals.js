@@ -24,11 +24,11 @@ function junction(t) {
 
 // A turn across the street requires all traffic to stop. Erb has two
 // train movements each cycle, separated by 53 seconds.
-function reservedTurn(t) {
-  if (t < -41 || t >= 41 || (t >= -12 && t < 12)) return closed;
-  if (t < -24) return side;
-  if (t < -16) return clearSide;
-  if (t < -12) return amberSide;
+function reservedTurn(t, lead = 0) {
+  if (t < -41 || t >= 41 || (t >= -12 - lead && t < 12)) return closed;
+  if (t < -24 - lead) return side;
+  if (t < -16 - lead) return clearSide;
+  if (t < -12 - lead) return amberSide;
   if (t < 29) return main;
   return t < 37 ? clearMain : amberMain;
 }
@@ -41,8 +41,25 @@ function crossing(t) {
   return t < 12 ? closed : main;
 }
 
+// At Allen the northbound lane crosses the through train first.
+// Southbound traffic can continue until the turn from Caroline.
+function allen(t, north) {
+  if (t < -42) return closed;
+  if (t < -29) return side;
+  if (t < -21) return clearSide;
+  if (t < -17) return amberSide;
+  if (t < -14) return closed;
+  if (t < 7) return main;
+  const amber = north ? 15 : 38;
+  if (t < amber) return clearMain;
+  return t < amber + 4 ? amberMain : closed;
+}
+
 function approach(x, z) {
-  if (z > 1900) return x < 1220 ? "carolineAllen" : "kingAllen";
+  if (z > 1900) {
+    if (x < 1220) return "carolineAllen";
+    return z < 1966.6 ? "kingAllenNorth" : "kingAllen";
+  }
   if (z > 1700) return x < 1120 ? "carolineWilliam" : "kingWilliam";
   if (x < 1110) return "erbCaroline";
   if (z < 1410) return x < 1240 ? "erbBauer" : "erbKing";
@@ -54,11 +71,11 @@ const signs = { square: -1, willis: -1 };
 let last;
 export function streetSignals(clock, trips) {
   const tick = Math.floor(clock * 10);
-  if (last === tick) return;
+  if (last === tick) return aspects;
   last = tick;
   // Centres are measured from UW along the two simulated runs, modulo
   // one headway. Through King, the green follows the northbound train.
-  aspects.erbCaroline = reservedTurn(gateTime(clock - 15));
+  aspects.erbCaroline = reservedTurn(gateTime(clock - 10), 4);
   aspects.erbBauer = junction(gateTime(clock - 29));
   aspects.erbKing = junction(gateTime(clock - 7));
   aspects.kingSpur = crossing(gateTime(clock + 12));
@@ -66,7 +83,8 @@ export function streetSignals(clock, trips) {
   aspects.kingWilliam = junction(gateTime(clock + 48));
   aspects.carolineWilliam = junction(gateTime(clock - 9));
   aspects.carolineAllen = reservedTurn(gateTime(clock - 32));
-  aspects.kingAllen = junction(gateTime(clock - 34));
+  aspects.kingAllen = allen(gateTime(clock), false);
+  aspects.kingAllenNorth = allen(gateTime(clock), true);
   signs.square = signs.willis = -1;
   for (const trip of trips) {
     const stop = trip.terminal;
@@ -74,6 +92,7 @@ export function streetSignals(clock, trips) {
       signs[stop] = trip.seconds < 3.86 ? 2 : trip.accepting ? 1 : 0;
     else if (trip.until(stop) < 13) signs[stop] = 0;
   }
+  return aspects;
 }
 
 // The digital boards, three lamp colours and two walk signals are

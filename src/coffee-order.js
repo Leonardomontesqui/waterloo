@@ -70,6 +70,9 @@ export function coffeeTill(store) {
       // or fast travelling before the tap will discard this pending request.
       return beginReach(p, { ...register, item });
     },
+    cancel(pending) {
+      if (order === pending) order = null;
+    },
     step(dt) {
       if (!order || order.left <= 0) return false;
       order.left = Math.max(0, order.left - dt);

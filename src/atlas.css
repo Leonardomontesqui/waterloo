@@ -1,6 +1,6 @@
 dialog.map {
   width: min(1152px, 96vw);
-  --map-h: clamp(250px, 100dvh - 230px, 664px);
+  --map-h: clamp(250px, 91dvh - 202px, 664px);
   --map-glass: #0c171aee;
   overflow: hidden;
 }
@@ -31,7 +31,7 @@ dialog.map {
   background: #fff2bc18;
 }
 .map #list b {
-  font-family: "Barlow Condensed", sans-serif;
+  font-family: Jost;
   font-size: 15px;
   letter-spacing: 0.04em;
   flex: none;
@@ -72,6 +72,13 @@ dialog.map {
 .map-sheet nav {
   top: 12px;
   left: 12px;
+  max-width: calc(100% - 24px);
+  flex-wrap: wrap;
+}
+.map .map-sheet nav button {
+  flex: 1 0 auto;
+  padding-inline: 10px;
+  white-space: nowrap;
 }
 .map .map-sheet button {
   margin: 0;
@@ -170,6 +177,10 @@ dialog.map {
   .map-sheet nav {
     top: 7px;
     left: 7px;
+    max-width: calc(100% - 14px);
+  }
+  .map .map-sheet nav button {
+    padding-inline: 7px;
   }
   .map .map-zoom {
     right: 7px;
@@ -222,6 +233,14 @@ dialog.map {
     position: static;
     width: 100%;
     margin-top: 6px;
+  }
+}
+@media (max-height: 420px) {
+  .map-sheet nav {
+    flex-wrap: nowrap;
+    max-width: calc(100% - 60px);
+    overflow-x: auto;
+    scrollbar-width: thin;
   }
 }
 @media (max-width: 361px) {

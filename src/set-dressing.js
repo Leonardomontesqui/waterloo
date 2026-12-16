@@ -1,4 +1,6 @@
+import { cityParking } from "./city-population.js";
 import { carolineBays, carolineHedges } from "./caroline-street.js";
+import { marslandShrubs } from "./marsland.js";
 import { officeParking } from "./columbia-offices.js";
 import { bataviaBays } from "./columbia-batavia.js";
 import { crossingBays } from "./columbia-crossing.js";
@@ -562,6 +564,8 @@ export function dress(world, models) {
       vehicles(world, models[1 + i], p, 4.62 + i * 0.14),
     );
   }
+  for (const { type, poses } of cityParking(colors))
+    vehicles(world, models[1 + type], poses, 4.62 + type * 0.14);
   world.fleet.finish();
   placeCopies(world, models[3], renisonShrubs, 1.425);
   placeCopies(world, models[3], lakeShrubs, 1.299);
@@ -571,7 +575,14 @@ export function dress(world, models) {
   driveBrush(world, models[3], placeCopies);
   placeCopies(world, models[3], marketFoliage(), 1.487);
   const hazel = clippedHazel(models[3]);
-  placeCopies(world, hazel, [...spurShrubs(), ...carolineHedges()], 2.24, "z", 1.43);
+  placeCopies(
+    world,
+    hazel,
+    [...spurShrubs(), ...carolineHedges(), ...marslandShrubs],
+    2.24,
+    "z",
+    1.43,
+  );
   resurrectionPlanting(world, hazel, placeCopies);
   placeCopies(world, hazel, unitedShrubs(), 1.86).userData.range = 86;
   placeCopies(world, hazel, kingShrubs(), 1.78).userData.range = 92;

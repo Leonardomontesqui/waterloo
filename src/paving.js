@@ -3,6 +3,7 @@ import { resurrectionRows, resurrectionX } from "./resurrection-survey.js";
 import { collegeGrade, collegeX, collegeRows } from "./college-grade.js";
 import { echCuts } from "./ech-frame.js";
 import { ec1Cuts } from "./ec1-frame.js";
+import { parkTerrain } from "./park-grade.js";
 import { pacVerges } from "./pac-grounds.js";
 import { nrbCuts } from "./nrb-grade.js";
 import { lesterLobbies } from "./lester-lobbies.js";
@@ -86,7 +87,7 @@ export function halves(ring, offset) {
     if (s * h < 0) {
       const f = s / (s - h),
         r = [p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1])];
-      if (p.length > 2) r.push(p[2] + f * (q[2] - p[2]));
+      for (let i = 2; i < p.length; i++) r.push(p[i] + f * (q[i] - p[i]));
       a.push(r);
       b.push(r);
     }
@@ -265,7 +266,7 @@ export function drapeOutside(b, points, h, material, apron) {
 
 // PAC's outer lawn is a set of skewed triangles. Keep each cut on its
 // supporting plane and pass the uncovered part back to the adjoining grid.
-const verges = pacVerges.map((points) => {
+function verge(points) {
   const [a, b, c] = points;
   const x = points.map((p) => p[0]),
     z = points.map((p) => p[1]);
@@ -281,10 +282,27 @@ const verges = pacVerges.map((points) => {
     r: Math.max(...x),
     n: Math.min(...z),
     s: Math.max(...z),
-    planes: cutPlanes([[a, c, b]])[0],
+    planes: cutPlanes([det > 0 ? points : [a, c, b]])[0],
     height: (x, z) => a[2] + (x - a[0]) * sx + (z - a[1]) * sz,
   };
-});
+}
+const verges = pacVerges.map(verge);
+let approach;
+
+// University Avenue continues across the park survey at the west end of Lot H.
+function universityApproach() {
+  if (approach) return approach;
+  const { points, faces: { grass } } = parkTerrain();
+  approach = [];
+  for (let i = 0; i < grass.length; i += 3) {
+    const a = points[grass[i]], b = points[grass[i + 1]], c = points[grass[i + 2]];
+    if (a[0] >= 26 && b[0] >= 26 && c[0] >= 26) continue;
+    if (a[1] >= 752.59 && b[1] >= 752.59 && c[1] >= 752.59) continue;
+    approach.push(verge([a, b, c]));
+  }
+  return approach;
+}
+
 function layVerge(b, points, h, m, panels) {
   const triangles = ShapeUtils.triangulateShape(
     points.map((p) => new Vector2(...p)),
@@ -405,6 +423,12 @@ export function drape(b, points, h, m, cut, clipped = false, offVerge = false) {
     for (const patch of outsideCut(points, bank.cut))
       drape(b, patch, h, m, undefined, clipped);
     return;
+  }
+  if (!offVerge && minX < 26 && maxX > -106 && minZ < 752.59 && maxZ > 635) {
+    const panels = universityApproach().filter(
+      ({ l, r, n, s }) => minX < r && maxX > l && minZ < s && maxZ > n,
+    );
+    if (panels.length) return layVerge(b, points, h, m, panels);
   }
   if (
     !clipped &&

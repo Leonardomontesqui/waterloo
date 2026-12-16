@@ -136,7 +136,7 @@ export function ec4Paving(b, tx) {
       for (let i = 0; i < rises; i++) {
         const [x, z] = campus(0, (i + 0.5) * d),
           h = at(i * d);
-        b.box(x, (h + base) / 2, z, width, h - base, d, 0xb5aea1, angle + yaw);
+        b.box(x, (h + base) / 2, z, width - 0.012, h - base, d, 0xb5aea1, angle + yaw);
         const [a, c] = campus(0, (i + 0.902) * d);
         b.box(a, h + 0.003, c, width - 0.073, 0.009, 0.043, rail, angle + yaw);
       }

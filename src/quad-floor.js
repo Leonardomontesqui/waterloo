@@ -62,8 +62,11 @@ function profile(z) {
 export function lectureApron(x) {
   return 1.639 * t(x, 30.82, 46.313);
 }
-export function quadY(x, z) {
-  if (x < 12 || x > 57.89 || z < 216 || z > 270.63) return;
+export const apronSections = [
+  12, 18.776, 21.5, 26.44, 30.82, 32.006, 33.372, 34.677, 36.37, 40.83, 45.228,
+  49.648, 54.141, 57.89,
+];
+export function survey(x, z) {
   let level = pit;
   if (z < 224.48) {
     const bank = pit * (1 - t(x, 30.82, 36.37));
@@ -78,4 +81,26 @@ export function quadY(x, z) {
     level = tread(n) * (1 - end) + lectureApron(x) * end;
   }
   return level * t(x, 12, 21.5);
+}
+function split(x, z, l, r, n, s) {
+  const u = (x - l) / (r - l),
+    v = (z - n) / (s - n);
+  const a = survey(l, n),
+    b = survey(r, n),
+    c = survey(r, s),
+    d = survey(l, s);
+  return u >= v ? a + u * (b - a) + v * (c - b) : a + v * (d - a) + u * (c - d);
+}
+// The apron between the ramp and the first bank row, and the west corner
+// beyond the last row, are drawn as quads split from the north-west to the
+// south-east corner.
+export function quadY(x, z) {
+  if (x < 12 || x > 57.89 || z < 216 || z > 270.63) return;
+  if (z > 224.48 && z < 228.35) {
+    let i = 1;
+    while (i < apronSections.length - 1 && x > apronSections[i]) i++;
+    return split(x, z, apronSections[i - 1], apronSections[i], 224.48, 228.35);
+  }
+  if (z > 264.618 && x < 21.5) return split(x, z, 12, 21.5, 264.618, 270.63);
+  return survey(x, z);
 }

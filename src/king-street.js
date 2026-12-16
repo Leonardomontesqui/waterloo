@@ -8,6 +8,7 @@ import { layers as pizzaWalls } from "./king-pizza-walls.js";
 import { layers as bankWalls } from "./king-bank-walls.js";
 import { layers as erbWalls } from "./king-erb-walls.js";
 import { layers as seedWalls } from "./king-seed-walls.js";
+import { hallWalls } from "./city-hall-walls.js";
 import { planWalls } from "./plan-walk.js";
 import { layers as squareWalls } from "./king-square-walls.js";
 import { king, kingDecks } from "./king-floor.js";
@@ -24,6 +25,7 @@ export function kingStreet(walls, data) {
   planWalls(walls, booksWalls);
   planWalls(walls, pizzaWalls);
   planWalls(walls, seedWalls);
+  planWalls(walls, hallWalls);
   // Street maples, the Regina exit and the mature trees on the church lawn.
   for (const [u, v, species, scale, base = 0.16] of [
     [-6.847, -130.416, 0, 0.271, 2.211],
@@ -65,6 +67,24 @@ export function kingStreet(walls, data) {
     [-67.739, 267.623, 0, 0.284],
     [-99.447, 230.619, 0, 0.362],
     [-98.411, 240.282, 0, 0.332],
+    [109.856, 19.34, 0, 0.305],
+    [109.893, 34.421, 0, 0.346],
+    [109.771, 45.761, 0, 0.301],
+    [109.914, 55.711, 1, 0.357],
+    [109.746, 67.478, 0, 0.374],
+    [143.112, 18.138, 0, 0.589],
+    [142.944, 28.255, 0, 0.671],
+    [158.182, 28.387, 0, 0.682],
+    [154.419, 36.744, 0, 0.578],
+    [164.872, 26.704, 1, 0.568],
+    [171.189, 32.277, 0, 0.626],
+    [163.806, 38.106, 0, 0.815],
+    [176.476, 37.181, 0, 0.563],
+    [120.604, -1.22, 0, 0.698],
+    [132.542, 0.139, 0, 0.531],
+    [145.252, -0.397, 0, 0.658],
+    [175.675, 48.532, 1, 0.441],
+    [178.554, 57.88, 0, 0.468],
   ]) {
     data.trees.push([
       ...king.point(u, v),
@@ -88,6 +108,13 @@ export function kingShrubs() {
     [14.34, -29.3], [15.12, -28.71], [16.04, -27.75], [16.36, -26.64],
     [88.52,-61.7,1.62],[88.73,-59.8,1.98],[89.42,-36.85],[89.17,-34.82],
     [88.71,-66.67,1.61],[89.92,-59.16,1.65],[90.04,-60.55,1.44],
+    [139.155,39.02,.61], [139.368,37.147,.66], [139.819,35.994,.738],
+    [140.299,34.673,.74], [141.171,32.522,.743], [141.301,26.526,.68],
+    [148.943,46.976,.636], [149.809,45.993,.62], [150.735,44.876,.709],
+    [149.469,44.194,.678], [151.762,43.665,.701], [153.442,42.768,.689],
+    [134.289,94.924,.574], [135.276,94.042,.689], [136.412,93.179,.694],
+    [137.468,92.277,.554], [138.591,91.449,.713], [139.535,90.553,.646],
+    [140.426,89.88,.682], [141.397,89.033,.641],
   ].map(([u,v,k=1],i)=>[
     ...king.point(u,v), i * 2.513, k*(1.07+Math.sin(i*1.47)*0.147), null, u >= 0 && u < 18 ? 0.324 : 0.16,
   ]);

@@ -147,7 +147,7 @@ export function flushPanel(
 // Return depths are measured from the jamb face. Leave glass around
 // the frame when a bay is wider than the clear pair and its two stops.
 export function insetFrame(b, d, p) {
-  const { colour, high, crown, backing, glass } = p;
+  const { colour, high, crown, backing, glass, headDepth = 0.147, sillRecess = 0 } = p;
   const { width, clear, post } = d;
   const extra = (width - clear) / 2;
   const jamb = Math.min(0.069, extra);
@@ -219,8 +219,8 @@ export function insetFrame(b, d, p) {
     }
   }
   const head = 0.085;
-  b.box(0, high + head / 2, 0, width, head, 0.147, colour, 0, 0, 0, t.zinc);
-  b.box(0, sill / 2, 0, clear, sill, 0.155, silver, 0, 0, 0, t.zinc);
+  b.box(0, high + head / 2, 0, width, head, headDepth, colour, 0, 0, 0, t.zinc);
+  b.box(0, (sill - sillRecess) / 2, 0, clear, sill + sillRecess, 0.155, silver, 0, 0, 0, t.zinc);
   const rise = crown - high - head;
   if (rise > 0.003) {
     const y = crown - rise / 2;

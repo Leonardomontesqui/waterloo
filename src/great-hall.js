@@ -5,7 +5,6 @@ import {
   card,
   taskLight,
   spot,
-  partition,
   closedBay,
   oak,
   chalk,
@@ -141,11 +140,14 @@ function panelled(b) {
   for (const { v, d, left, right, width } of eventFronts) {
     const half = width / 2;
     for (const [x0, x1] of [
-      [-10.728, left - half],
+      [-10.8245, left - half],
       [left + half, right - half],
-      [right + half, 10.541],
+      [right + half, 10.6375],
     ]) {
-      partition(b, [x0, v], [x1, v], 3.913, oak, 0.16);
+      const a = [x0, v], c = [x1, v];
+      b.walls.add(a, c, 0.08);
+      b.line(a, c, (3.913 + 0.142) / 2, 0.16, 3.913 - 0.142, oak);
+      b.line(a, c, 0.071, 0.187, 0.142, 0x8b8880);
       b.wall(
         [d > 0 ? x0 : x1, v + d * 0.091],
         [d > 0 ? x1 : x0, v + d * 0.091],
@@ -156,10 +158,10 @@ function panelled(b) {
       b.box(
         (x0 + x1) / 2,
         1.211,
-        v + d * 0.095,
+        v + d * 0.098,
         x1 - x0,
         0.008,
-        0.009,
+        0.016,
         0x886943,
       );
       for (let x = x0 + 1.209; x < x1 - 0.08; x += 1.209)
@@ -214,8 +216,13 @@ function panelled(b) {
       "#2e1f31",
     );
   }
-  for (const u of [-10.728, 10.541])
-    partition(b, [u, -24.963], [u, -14.57], 3.904, 0xaca395, 0.193);
+  for (const u of [-10.728, 10.541]) {
+    const [{ v: north }, { v: south }] = eventFronts;
+    const a = [u, north + 0.08], c = [u, south - 0.08];
+    b.walls.add(a, c, 0.0965);
+    b.line(a, c, (3.904 + 0.142) / 2, 0.193, 3.904 - 0.142, 0xaca395);
+    b.line([u, north + 0.0935], [u, south - 0.0935], 0.071, 0.22, 0.142, 0x8b8880);
+  }
   b.floor(rectangle(-10.652, -24.892, 10.424, -14.643), 0.008, broadloom());
   b.box(-0.103, 3.247, -19.818, 21.204, 0.183, 10.16, chalk);
   for (const u of [-8.53, -4.323, -0.134, 4.083, 8.223]) {

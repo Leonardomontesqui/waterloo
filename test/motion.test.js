@@ -1,5 +1,8 @@
+import { isLaurier, laurierLevel } from "../src/laurier.js";
 import { uptownLevel } from "../src/uptown-floor.js";
 import { platformHeight } from "../src/ion-uptown.js";
+import { allenHeight } from "../src/allen-platform.js";
+import { hospitalHeight } from "../src/hospital-platform.js";
 import { streetHeight } from "../src/ion-uptown-city.js";
 import { levels, station } from "../src/engineering-axes.js";
 import { kingGrade } from "../src/king-floor.js";
@@ -18,6 +21,11 @@ import { brhLevel } from "../src/brh-floor.js";
 import { lakeLevel } from "../src/clv-centre.js";
 import { Player, Walls, groundY } from "../src/motion.js";
 import { parkLocation, parkLength } from "../src/ion-park.js";
+import { conestogaLot } from "../src/conestoga-city.js";
+import { conestogaLevel as terminalLevel } from "../src/conestoga-station.js";
+import { northfieldLevel } from "../src/ion-northfield.js";
+import { boardwalkLevel } from "../src/boardwalk-plan.js";
+import { researchLevel } from "../src/ion-research.js";
 import { eastGrade } from "../src/east-grade.js";
 const data = JSON.parse(
   fs.readFileSync(new URL("../public/campus.json", import.meta.url)),
@@ -253,6 +261,14 @@ test("hills slow the Lime going up and speed it up going down", () => {
   assert.ok(Math.abs(parked.p.z + 370) < 1e-6);
 });
 test("all doors, spawns and exits are in the walkable region", () => {
+  const stationFloors = {
+    "ION-ALL": allenHeight,
+    "ION-GRH": hospitalHeight,
+    "ION-CON": terminalLevel,
+    "ION-NF": northfieldLevel,
+    "ION-RT": researchLevel,
+    "GRT-BW": boardwalkLevel,
+  };
   for (const place of places)
     for (const { x, z } of [place, arrival(place), arrival(place, true)]) {
       // The park island extends beyond the original campus square. Check
@@ -261,11 +277,22 @@ test("all doors, spawns and exits are in the walkable region", () => {
       player.place(x, z, 0);
       player.bounds();
       assert.ok(Math.hypot(player.x - x, player.z - z) < 1e-6, place.id);
+      const stationLevel = stationFloors[place.id];
+      if (stationLevel) {
+        assert.ok(Number.isFinite(stationLevel(x, z)), place.id);
+        assert.equal(groundY(x, z), stationLevel(x, z));
+        continue;
+      }
+      if (["CM", "CMM", "CMG"].includes(place.id)) {
+        assert.ok(conestogaLot(x, z), place.id);
+        assert.equal(groundY(...place.walkIn), place.walkHeight, place.id);
+        continue;
+      }
       if (["WWS", "ION-WPS", "BWP"].includes(place.id)) {
         assert.ok(Number.isFinite(platformHeight(x, z) ?? streetHeight(x, z)), place.id);
         continue;
       }
-      if (["WTS", "WPS", "WPL"].includes(place.id)) {
+      if (["WTS", "WPS", "WPL", "CIGI", "CCGG", "BMO"].includes(place.id)) {
         assert.ok(Number.isFinite(uptownLevel(x, z)), place.id);
         continue;
       }
@@ -290,6 +317,13 @@ test("all doors, spawns and exits are in the walkable region", () => {
       if (place.id === "WP" || place.id === "SL") {
         assert.ok(inWaterlooPark(x, z));
         assert.ok(Number.isFinite(parkLevel(x, z)));
+        continue;
+      }
+      if (isLaurier(place.id)) {
+        const y = laurierLevel(x, z);
+        assert.ok(Number.isFinite(y), place.id);
+        assert.equal(groundY(x, z), y);
+        assert.equal(laurierLevel(...place.walkIn), place.walkHeight);
         continue;
       }
       if (place.id === "BRH") {

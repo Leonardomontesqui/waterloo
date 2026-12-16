@@ -1,7 +1,10 @@
+import { bridgeportAt } from "./bridgeport-floor.js";
 import { campusCourtAt, campusCourtFront } from "./campus-court-floor.js";
 import { eloraFront, eloraAt } from "./elora-floor.js";
 import { cornerAt, cornerFront } from "./corner-floor.js";
 import { marketAt, marketFront } from "./market-floor.js";
+import { northfieldAt } from "./northfield-floor.js";
+import { northlandAt, northlandFront } from "./northland-floor.js";
 import { societyAt, societyFront } from "./society-floor.js";
 import { iconFront, iconAt } from "./icon-floor.js";
 import { courtAt, courtFront } from "./court-floor.js";
@@ -52,6 +55,8 @@ export const shopDoors = [
   door("WF", 43.386, -10.339, 2.018, east),
 ];
 export function shopFront(id) {
+  const northland = northlandFront(id);
+  if (northland) return northland;
   const unit = cornerFront(id) ?? marketFront(id) ?? westFront(id) ?? courtFront(id) ?? iconFront(id) ?? societyFront(id) ?? residenceFront(id) ?? eloraFront(id) ?? campusCourtFront(id);
   if (unit) return unit;
   if (id === "PH" || id === "BM") return phoFront(id);
@@ -67,6 +72,9 @@ export function shopFront(id) {
   };
 }
 export function shopAt(x, z) {
+  if (x > 1880 && z > 1000) return bridgeportAt(x, z);
+  if (z < -2970 && z > -3120 && x > 2210 && x < 2370) return northlandAt(x, z);
+  if (z < -2680 && x > 2270) return northfieldAt(x, z);
   if (x > 600) return iconAt(x, z) ?? societyAt(x, z) ?? residenceAt(x, z) ?? eloraAt(x, z) ?? campusCourtAt(x, z);
   if (z >= 118 && x >= 538) return cornerAt(x,z);
   if (z > 72) return x > 479 ? courtAt(x, z) : westAt(x, z);

@@ -1,18 +1,27 @@
 import { Vector3 } from "three";
 import { boardingCentre, deck, location, point } from "./island.js";
+import { hospital } from "./hospital-platform.js";
+import { allen } from "./ion-allen-route.js";
 import { square, willis, uptownPlatform } from "./ion-uptown.js";
 import { parkCentre, parkDeck, parkLocation, parkPoint } from "./ion-park.js";
+import { research, northfield, conestoga } from "./ion-north-route.js";
+import { conestogaLevel } from "./conestoga-station.js";
 import {
   clampIon,
   throughDoor,
   ionCenters,
-  ionDoors,
   ionSeats,
   ionFloor,
 } from "./ion-model.js";
 import { delta, Player } from "./motion.js";
+import { trainCode } from "./ride-code.js";
 
 const stops = {
+  research,
+  northfield,
+  conestoga,
+  allen,
+  hospital,
   willis,
   square,
   uw: {
@@ -34,11 +43,19 @@ const limit = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const yawAt = (trip, z) => trip.model.cars[section(z)].rotation.y;
-// The platform edge is 2.30 m from the island centre. Switch frames
-// just short of it so neither foot ever samples the track bed.
-const trackOffset = 3.81,
-  edge = 2.18,
-  sill = trackOffset - edge;
+// Switch frames just inside the tactile strip. The terminal platforms
+// flank the two tracks and their survey axis points into the buffers.
+const edge = 0.12;
+const gap = (site) =>
+  site.edge == null ? 1.51 : Math.abs(site.offset - site.edge);
+const depthAt = (site, side, r) =>
+  site === conestoga ? -side * r - site.edge : (site.edge ?? 2.3) + side * r;
+const lateral = (site, side, depth) =>
+  site === conestoga
+    ? -side * (site.edge + depth)
+    : side * (depth - (site.edge ?? 2.3));
+const deckAt = (site, x, z) =>
+  site === conestoga ? conestogaLevel(x, z) : site.deck;
 const body = 1.335;
 const seatList = ionSeats.map((seat) => ({
   ...seat,
@@ -46,11 +63,22 @@ const seatList = ionSeats.map((seat) => ({
   approach: [seat.approach[0], seat.approach[1] + ionCenters[seat.car]],
 }));
 
-function platform(p, reach = 2.3) {
+function platform(p, extended, reach = 0) {
   let stop;
   if (p.x > 307 && p.x < 327 && p.z > -160 && p.z < -79) stop = "uw";
   else if (p.x > 568 && p.x < 609 && p.z > 522 && p.z < 599) stop = "park";
-  else {
+  else if (extended && p.x > 1276 && p.x < 1325 && p.z > 1994 && p.z < 2078)
+    stop = "allen";
+  else if (extended && p.x > 1596 && p.x < 1662 && p.z > 2478 && p.z < 2556)
+    stop = "hospital";
+  else if (extended && p.z < -1000) {
+    if (p.x > 419 && p.x < 470 && p.z > -1146 && p.z < -1051) stop = "research";
+    else if (p.x > 1343 && p.x < 1374 && p.z > -2640 && p.z < -2520)
+      stop = "northfield";
+    else if (p.x > 2387 && p.x < 2416 && p.z > -2211 && p.z < -2124)
+      stop = "conestoga";
+    else return;
+  } else {
     const site = uptownPlatform(p.x, p.z);
     if (!site) return;
     stop = site === square ? "square" : "willis";
@@ -58,10 +86,11 @@ function platform(p, reach = 2.3) {
   const site = stops[stop];
   const [s, r] = site.location(p.x, p.z);
   if (s < 0 || s > (site.length ?? 79.06)) return;
-  const direction = site.direction ?? (r < 0 ? 1 : -1);
-  if (-direction * r > reach || 2.3 + direction * r > (site.width ?? 4.6))
-    return;
-  return { stop, r, z: s - site.centre, direction };
+  const side = site.direction ?? (r < 0 ? 1 : -1);
+  const depth = depthAt(site, side, r);
+  if (depth < -reach || depth > (site.width ?? 4.6)) return;
+  const z = site === conestoga ? site.centre - s : s - site.centre;
+  return { stop, side, depth, r, s, z };
 }
 
 function section(z) {
@@ -77,8 +106,7 @@ const pos = new Vector3(),
 // Coordinates are relative to each rigid body, including its pitch. Only the
 // flexible gangway interpolates two frames. Motion of the whole train must
 // never contribute to the passenger's stride or steering.
-function place(p) {
-  const r = p.ion;
+function place(p, r = p.ion) {
   const { trip, x, z, y } = r;
   const car = section(z);
   const cars = trip.model.cars;
@@ -164,7 +192,8 @@ function board(p, trip, at) {
     trip,
     platform: at.stop,
     validated: !!p.ionPass,
-    x: at.r + trip.direction * trackOffset,
+    side: at.side,
+    x: at.side * (at.depth + gap(stops[at.stop])),
     z: at.z,
     y: ionFloor,
     heading: p.angle - heading,
@@ -219,19 +248,16 @@ function leave(p) {
 // the threshold the rider was on, not the new position of the train.
 function land(p, r, stopped = false) {
   const site = stops[r.platform];
-  const dir = site.direction ?? r.trip.direction;
-  const [x, z] = site.point(
-    site.centre + r.z,
-    (stopped ? -edge : dir * r.x - trackOffset) * dir,
-  );
-  const [u, v] = site.point(
-    site.centre + r.z + 1,
-    (stopped ? -edge : dir * r.x - trackOffset) * dir,
-  );
+  const axis = site === conestoga ? -1 : 1;
+  const s = site.centre + axis * r.z;
+  const depth = stopped ? edge : r.side * r.x - gap(site);
+  const across = lateral(site, r.side, depth);
+  const [x, z] = site.point(s, across);
+  const [u, v] = site.point(s + axis, across);
   p.ion = null;
   p.x = x;
   p.z = z;
-  p.base = p.y = site.deck;
+  p.base = p.y = deckAt(site, x, z);
   if (stopped) halt(p);
   else {
     p.vx = (v - z) * r.vx + (u - x) * r.vz;
@@ -285,25 +311,21 @@ function stroll(r, input, yaw, dt) {
   const m = Math.min(1, (dt * (moving ? 9.2 : 14)) / (Math.hypot(dx, dz) || 1));
   r.vx += dx * m;
   r.vz += dz * m;
-  const { direction, open, stop } = r.trip;
+  const { side, open, stop } = r.trip;
   const x = r.x + r.vx * dt,
     z = r.z + r.vz * dt;
-  const along = direction * x;
+  const along = side * x;
   // Resolve against the jamb instead of snapping sideways through a seat
   // if the stick turns down the length of the train while in the doorway.
   const sliding =
     along > 0.947 && throughDoor(r.z, open) && !throughDoor(z, open);
   const nextZ = sliding ? r.z : z;
   if (sliding) r.vz = 0;
-  [r.x, r.z] = clampIon(
-    x,
-    nextZ,
-    direction > 0 ? open : 0,
-    direction < 0 ? open : 0,
-  );
+  [r.x, r.z] = clampIon(x, nextZ, side > 0 ? open : 0, side < 0 ? open : 0);
   if (Math.abs(x - r.x) > 1e-6) r.vx = 0;
   if (Math.abs(z - r.z) > 1e-6) r.vz = 0;
-  r.platform = direction * r.x > body ? stop : null;
+  r.side = side;
+  r.platform = side * r.x > body ? stop : null;
 }
 
 function step(p, dt, input, yaw) {
@@ -313,7 +335,9 @@ function step(p, dt, input, yaw) {
     z = r.z;
   if (
     r.platform &&
-    (r.trip.stop !== r.platform || !throughDoor(r.z, r.trip.open))
+    (r.trip.stop !== r.platform ||
+      r.trip.side !== r.side ||
+      !throughDoor(r.z, r.trip.open))
   ) {
     land(p, r, true);
     return;
@@ -325,8 +349,8 @@ function step(p, dt, input, yaw) {
   follow(p, dt, sitting ? 0 : Math.hypot(r.x - x, r.z - z));
   if (
     r.platform &&
-    r.trip.direction * r.x >= sill &&
-    r.vx * r.trip.direction > 0
+    r.side * r.x >= gap(stops[r.platform]) + edge &&
+    r.vx * r.side > 0
   )
     land(p, r);
 }
@@ -398,46 +422,53 @@ function cabinAction(p) {
 }
 
 export function passengerActions(trips) {
+  const extended = trips[0]?.line.conestoga != null;
   function cross(p, fromX, fromZ, notify) {
     if (p.ion || p.indoor || p.board || p.car || p.seated || p.tap) return;
-    const at = platform(p, 2.42);
-    if (!at || -at.direction * at.r < edge) return;
+    const at = platform(p, extended, edge);
+    if (!at || at.depth > edge) return;
     const site = stops[at.stop];
     const [, before] = site.location(fromX, fromZ);
-    const outward = -at.direction * (at.r - before);
-    if (outward <= 0 || Math.abs(before) > 2.3) return;
+    const from = depthAt(site, at.side, before);
+    if (from <= at.depth || from < 0) return;
     // Keep the crossings and both ramps independent of the level edge.
-    const along = at.z + site.centre;
-    if (along < 6.52 || along > (site.length ? site.length - 6.52 : 70.42))
+    const along = at.s;
+    if (
+      site === hospital
+        ? hospital.rise(along) < hospital.deck
+        : along < 6.52 || along > (site.length ? site.length - 6.52 : 70.42)
+    )
       return;
     if (
       !p.down &&
       !p.action &&
       !p.air &&
       !p.hop &&
-      Math.abs(p.y - site.deck) < 0.11
+      Math.abs(p.y - deckAt(site, fromX, fromZ)) < 0.11
     ) {
       const trip = trips.find(
         (t) =>
           t.visible &&
           t.stop === at.stop &&
-          t.direction === at.direction &&
+          t.side === at.side &&
           throughDoor(at.z, t.open),
       );
       if (trip) {
         board(p, trip, at);
-        if (at.stop === "willis")
+        if (at.stop === "hospital" && trip.direction > 0)
+          notify?.("Stay aboard to return toward Conestoga");
+        else if (!extended && at.stop === "willis")
           notify?.("Stay aboard to return via Waterloo Public Square");
-        else if (trip.direction < 0 && at.stop === "uw")
+        else if (!extended && trip.direction < 0 && at.stop === "uw")
           notify?.("This train returns on the opposite track");
         return;
       }
     }
     // Keep along-platform motion even when pushing into a shut leaf.
-    const [x, z] = site.point(along, -at.direction * edge);
+    const [x, z] = site.point(along, lateral(site, at.side, edge));
     p.x = x;
     p.z = z;
-    if (!p.air) p.y = p.base = site.deck;
+    if (!p.air) p.y = p.base = deckAt(site, x, z);
   }
   function prompt(p) {
     if (p.ion) return cabinAction(p);
@@ -446,37 +477,51 @@ export function passengerActions(trips) {
     if (p.ion) {
       const { trip: t } = p.ion;
       if (t.stop) return t.warning ? "Doors closing" : stops[t.stop].name;
-      if (t.direction > 0) {
-        if (t.phase < 0) return "Next stop University of Waterloo";
-        if (t.phase < t.parkTime) return "Next stop Laurier–Waterloo Park";
-        if (t.phase < t.uptownTime) return "Next stop Willis Way";
-        return "Returning via Waterloo Public Square";
-      }
-      if (t.phase > t.uptownTime) return "Next stop Waterloo Public Square";
-      if (t.phase > t.parkTime) return "Next stop Laurier–Waterloo Park";
-      if (t.phase > 0) return "Next stop University of Waterloo";
-      return "Returning to campus";
+      const next = t.nextStop();
+      if (next) return "Next stop " + stops[next].name;
+      if (t.direction < 0) return "Returning to campus";
+      return extended
+        ? "Turning back toward Conestoga"
+        : "Returning via Waterloo Public Square";
     }
-    const at = platform(p);
+    const at = platform(p, extended);
     if (!at) return;
     if (Math.abs(at.r) < 0.6) return stops[at.stop].name;
     let wait = Infinity,
       name;
     for (const t of trips) {
-      if (t.direction !== at.direction) continue;
-      if (t.stop === at.stop) {
-        if (t.accepting) return "Board now to " + t.destination;
+      const terminal = at.stop === "conestoga";
+      if (!terminal && t.direction !== at.side) continue;
+      name = extended
+        ? (terminal || t.direction > 0) && at.stop !== "hospital"
+          ? hospital.name
+          : conestoga.name
+        : t.destination;
+      if (t.stop === at.stop && t.side === at.side) {
+        if (t.accepting) return "Board now to " + name;
         if (t.seconds < 5) return "Doors closing";
-        return "Train to " + t.destination + " arriving";
+        return "Train to " + name + " arriving";
       }
-      wait = Math.min(wait, t.until(at.stop));
-      name = t.destination;
+      wait = Math.min(wait, t.until(at.stop, at.side));
     }
+    if (!Number.isFinite(wait)) return stops[at.stop].name;
     return "Train to " + name + " in " + Math.ceil(wait) + " s";
+  }
+  // A train that has just turned back runs under its return trip.
+  function carry(o, ride) {
+    const own = trips[ride.code - trainCode];
+    const trip = [own, own?.returnTrip].find(
+      (t) =>
+        t?.visible && Math.hypot(t.position.x - o.x, t.position.z - o.z) < 45,
+    );
+    if (!trip) return false;
+    place(o, { ...ride, trip });
+    return true;
   }
   return {
     prompt,
     cross,
+    carry,
     step,
     label,
     camera,

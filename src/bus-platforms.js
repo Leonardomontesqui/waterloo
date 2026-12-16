@@ -203,7 +203,7 @@ export function busPlatforms(b) {
     }
     for (const u of benches) {
       for (const k of [-0.847, 0.847])
-        part(u + k, 0.267, -side * 0.16, 0.062, 0.476, 0.532, 0x50595b);
+        part(u + k, 0.267, -side * 0.16, 0.062, 0.476, 0.516, 0x50595b);
       part(u, 0.486, -side * 0.137, 2.267, 0.076, 0.486, 0x946039);
       for (const y of [0.637, 0.775, 0.913])
         part(

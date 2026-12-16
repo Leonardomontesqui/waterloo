@@ -182,7 +182,7 @@ const names = [
  "", "", "", "", "", "", "", "",
 ];
 
-// Names and colours follow the photographed storefronts in docs/lester.md.
+// Names and colours follow the photographed storefronts.
 // A sign is a UV region of the fascia, including on angled corner returns.
 // prettier-ignore
 const legends = [

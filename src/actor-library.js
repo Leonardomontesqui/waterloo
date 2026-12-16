@@ -1,4 +1,4 @@
-import { Color, Group, Matrix4, SkinnedMesh, Sphere, Vector3 } from "three";
+import { Color, Group, Matrix4, Object3D, SkinnedMesh, Sphere, Vector3 } from "three";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import {
   actorId,
@@ -242,6 +242,30 @@ export function actorLibrary(
         .setFromMatrixPosition(hips.matrixWorld)
         .applyMatrix4(toLocal);
     }
+    // Between two poses the joints only move with the root. The bindings and
+    // the uploaded joints cancel that motion out, so leave both as they are.
+    let resting = false,
+      uploaded = false;
+    const held = (o) => {
+      const { updateMatrixWorld } = o;
+      return function (force) {
+        if (!resting) updateMatrixWorld.call(this, force);
+        else if (this.isSkinnedMesh)
+          Object3D.prototype.updateMatrixWorld.call(this, force);
+      };
+    };
+    for (const bone of skeleton.bones)
+      if (!bone.parent?.isBone) bone.updateMatrixWorld = held(bone);
+    const { update } = skeleton;
+    skeleton.update = function () {
+      if (resting && uploaded) return;
+      uploaded = true;
+      update.call(this);
+    };
+    function hold(value) {
+      resting = value;
+      if (!resting) uploaded = false;
+    }
     let current = null,
       lastStyle,
       wardrobe,
@@ -267,6 +291,7 @@ export function actorLibrary(
               ? headBounds
               : bodyBounds;
           mesh.castShadow = mesh.receiveShadow = true;
+          mesh.updateMatrixWorld = held(mesh);
           cache.set(skeleton, mesh);
         }
         const m = source.material;
@@ -293,13 +318,14 @@ export function actorLibrary(
       const custom = isCustom(style);
       if (custom && portrait) wardrobe ??= dress(portrait);
       const target = surfaces(style, high, custom && wardrobe);
-      if (target === current && lastStyle === style) return;
+      if (target === current && lastStyle === style) return false;
       lastStyle = style;
       current = target;
       for (const mesh of views) mesh.removeFromParent();
       views = bindings(target, style, custom);
       for (const mesh of views) parent.add(mesh);
       register?.(scene);
+      return true;
     }
     function warm(style = look) {
       if (!prepare) return;
@@ -322,6 +348,7 @@ export function actorLibrary(
         return views;
       },
       detail,
+      hold,
       warm,
       updateBounds,
       lime,

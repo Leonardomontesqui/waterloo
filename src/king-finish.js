@@ -1,5 +1,8 @@
+import { leafKinds } from "./distant-mesh.js";
+import { maskLeaves } from "./leaf-cards.js";
 import * as T from "three";
 import { materialPath } from "./render-budget.js";
+import { loadTexture } from "./image-texture.js";
 
 // The GLBs carry the target diffuse colours. Compensate for the mean
 // albedo of each shared scan while preserving its mortar and surface wear.
@@ -87,7 +90,7 @@ const palette = {
   mulch: "road",
 };
 const shopfronts = new Map();
-let perennials, glass, wire;
+let glass, wire;
 
 // One square metre of the nursery enclosure, a galvanized diamond weave.
 function meshWire() {
@@ -192,29 +195,35 @@ export function finishKing(o, code, name, textures) {
     return;
   }
   if (key === "perennials") {
-    if (!perennials) {
-      perennials = new T.TextureLoader().load(materialPath("art/Hagey-bed"));
-      perennials.colorSpace = T.SRGBColorSpace;
-      perennials.flipY = false;
-      perennials.anisotropy = 4;
-    }
-    o.material.map = perennials;
+    maskLeaves(o.material, leafKinds.bed);
     o.material.color.set(0xffffff);
-    o.material.alphaTest = 0.347;
-    o.material.side = T.DoubleSide;
     return;
   }
-  if (key === "shopfronts") {
+  if (
+    key === "shopfronts" ||
+    key === "hall vision" ||
+    key === "hall lettering"
+  ) {
     // Load only with the nearby block. Lettering and glass are UV islands
     // of the actual recessed faces, including both sides of the corner.
     if (!shopfronts.has(code)) {
-      const map = new T.TextureLoader().load(materialPath("art/" + code));
+      const map = loadTexture(materialPath("art/" + code));
       map.colorSpace = T.SRGBColorSpace;
       map.flipY = false;
       map.anisotropy = 4;
+      map.userData.sharedCampus = true;
       shopfronts.set(code, map);
     }
     o.material.map = shopfronts.get(code);
+    if (key === "hall vision") {
+      o.material.envMap = textures.windows.envMap;
+      o.material.envMapIntensity = 0.85;
+      o.material.roughness = 0.19;
+      o.material.emissiveMap = o.material.map;
+      o.material.emissive.setScalar(0.078);
+    } else if (key === "hall lettering") {
+      o.material.alphaTest = 0.4;
+    }
     if (code === "Sanctuary") {
       o.material.emissiveMap = o.material.map;
       o.material.emissive.set(0xfff5ed);

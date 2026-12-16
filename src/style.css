@@ -113,6 +113,12 @@ h2 {
 #tools > button:hover {
   background: #000b;
 }
+#tools #rideCamera[aria-pressed="true"] {
+  background: var(--gold);
+}
+#rideCamera[aria-pressed="true"] svg {
+  stroke: #151815;
+}
 #tools svg {
   width: 17px;
 }
@@ -123,6 +129,20 @@ h2 {
   font-weight: 600;
   line-height: 34px;
   font-variant-numeric: tabular-nums;
+}
+#save {
+  position: absolute;
+  top: calc(var(--pad) + 36px);
+  right: var(--pad);
+  padding: 6px 0;
+  background: none;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#save:hover {
+  background: none;
+  color: var(--gold);
 }
 #party {
   position: absolute;
@@ -268,8 +288,10 @@ kbd {
   background: #0c151de0;
   border-radius: 5px;
   font-weight: 600;
+  white-space: nowrap;
 }
 #ride-action kbd {
+  margin: 0;
   font: 750 14px Jost, sans-serif;
   color: #11171b;
   background: white;
@@ -290,23 +312,46 @@ kbd {
   display: none;
 }
 #loading {
-  display: grid;
-  place-content: center;
   background: #11171b;
-  text-align: center;
+  overflow: hidden;
   transition: opacity 0.35s;
 }
-#loading h2 {
-  font-size: 32px;
+#loading img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 1.2s;
+  animation: drift 9s linear both;
+}
+#loading img.out {
+  opacity: 0;
+}
+@keyframes drift {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
 }
 #loading p {
-  color: #aab3bb;
-  font-size: 13px;
+  position: absolute;
+  right: max(env(safe-area-inset-right), var(--pad));
+  bottom: max(env(safe-area-inset-bottom), var(--pad));
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  text-shadow: 0 1px 3px #0009;
 }
 #progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   height: 3px;
-  background: #353a3b;
-  margin-top: 28px;
+  background: #0006;
 }
 #progress:before {
   content: "";
@@ -406,8 +451,50 @@ footer button {
 #jump,
 #crouch,
 #jet,
+#items,
 #use {
   display: none;
+}
+#wheel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  background: #0000006b;
+  text-shadow: none;
+  animation: wheel 0.12s ease-out;
+}
+@keyframes wheel {
+  from {
+    opacity: 0;
+  }
+}
+#wheel svg {
+  width: min(560px, 82vmin);
+}
+#wheel [data-slot] > path {
+  fill: #0a0c0ea8;
+}
+#wheel .empty > path {
+  fill: #0a0c0e5c;
+}
+#wheel .on > path {
+  fill: #c9ced357;
+}
+#wheel .icon {
+  fill: white;
+  opacity: 0.62;
+}
+#wheel .on .icon {
+  opacity: 1;
+}
+#wheel .empty .icon {
+  display: none;
+}
+#wheel text {
+  fill: white;
+  font: 500 25px Jost, sans-serif;
 }
 #speed {
   position: absolute;
@@ -484,6 +571,14 @@ body {
     font-size: 24px;
     line-height: 38px;
   }
+  #save {
+    top: calc(var(--top) + 38px);
+    right: var(--right);
+    font-size: 12px;
+  }
+  #hud:has(#speed:not([hidden])) #save {
+    display: none;
+  }
   #party {
     top: var(--top);
     font-size: 12px;
@@ -512,6 +607,7 @@ body {
   #jump,
   #crouch,
   #jet,
+  #items,
   #run,
   #use {
     position: absolute;
@@ -559,6 +655,7 @@ body {
   #jump,
   #crouch,
   #jet,
+  #items,
   #run,
   #use {
     right: calc(var(--right) + var(--inset) + var(--diam) + 12px);
@@ -577,12 +674,26 @@ body {
   #jet {
     bottom: calc(var(--bottom) + 3 * var(--key) + 30px);
   }
+  #tools #rideCamera {
+    position: fixed;
+    width: var(--key);
+    height: var(--key);
+    border: 1.5px solid #fff9;
+  }
+  #rideCamera svg {
+    width: 52%;
+  }
+  #rideCamera,
   #strike {
     right: calc(var(--right) + var(--inset) + (var(--diam) - var(--key)) / 2);
     bottom: calc(var(--bottom) + var(--diam) + 10px);
   }
-  #crouch {
+  #crouch,
+  #items {
     right: calc(var(--right) + var(--inset) + var(--diam) + var(--key) + 22px);
+  }
+  #items {
+    bottom: calc(var(--bottom) + var(--key) + 10px);
   }
   #crouch.pressed,
   #strike:active,
@@ -702,6 +813,7 @@ body {
 }
 @media (orientation: portrait) and (any-pointer: coarse),
   (orientation: portrait) and (max-width: 730px) {
+  #rideCamera,
   #strike {
     right: calc(var(--right) + 2 * var(--key) + 24px);
     bottom: calc(var(--bottom) + var(--diam) + 12px);
@@ -817,6 +929,9 @@ body {
 #chat .name.mine,
 #chat .hint .name {
   color: var(--gold);
+}
+#chat .event {
+  color: #ffffffa8;
 }
 #chat .hint {
   justify-self: start;

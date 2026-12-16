@@ -125,7 +125,15 @@ function serviceDrive(b) {
     const v = (stairDepth * (i + 0.5)) / 4,
       h = porch - (i + 0.5) * rise;
     box(-0.109, h - 0.032, v, breadth, rise + 0.062, stairDepth * 0.25, curb);
-    box(-0.109, h + rise * 0.5, v + 0.168, breadth, 0.014, 0.042, ivory);
+    box(
+      -0.109,
+      h + rise * 0.5,
+      v + 0.162,
+      breadth - 0.018,
+      0.014,
+      0.042,
+      ivory,
+    );
   }
   for (const u of [stoneEdge + 0.09, -0.109, stairEnd - 0.09]) {
     const start = flat(u, -0.305, porch + 0.941),

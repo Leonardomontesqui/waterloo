@@ -14,8 +14,13 @@ const overlap = {
   },
   "2_3": {
     buildings: [
+      [943.4, 1365.3],
+      [1010.5, 1349.8],
+      [983.9, 1212.4],
       [1126.6, 1189.4],
       [1076.7, 1274],
+      [1198.9, 1283],
+      [1117.4, 1258.4],
       [1199.3, 1550],
       [1098.8, 1421.6],
       [1149.5, 1553.1],
@@ -24,6 +29,7 @@ const overlap = {
       [1058.6, 1377.9],
     ],
     areas: [
+      [1109.1, 1294.8],
       [1144.1, 1600],
       [1156.6, 1567.3],
       [1051, 1407.6],
@@ -61,6 +67,17 @@ export function townSquareTile(key, raw) {
       }
       if (row[0] === 7 && row[1] === 116 && row[2] === 3989) {
         roads.push([7, 285, 3518, ...row.slice(3)]);
+        continue;
+      }
+    }
+    // Trim the two long paths to the south edge of the CIGI terrace.
+    if (key === "2_3" && row[0] === 7) {
+      if (Math.round(row[1]) === 896 && Math.round(row[3]) === 852) {
+        roads.push([7, 933.38, 2491.771, ...row.slice(-2)]);
+        continue;
+      }
+      if (Math.round(row[1]) === 1904 && Math.round(row[2]) === 2511) {
+        roads.push([7, row[1], row[2], 1895.707, 2419.413]);
         continue;
       }
     }

@@ -4,11 +4,14 @@ import { joinPhillip, columbiaEnd, columbiaNorth } from "./columbia-ties.js";
 import { columbiaWestGrade, columbiaStart } from "./columbia-west-grade.js";
 import { lesterApproach } from "./lester-grade.js";
 import { marketSurvey } from "./market-grade.js";
+import { bridgeportGrade } from "./bridgeport-floor.js";
 import { phillipSection } from "./phillip-grade.js";
 import { housingGrade, housingEnd } from "./phillip-courts.js";
 import { alleyGrade, engineeringDatum, plazaDatum } from "./plaza-grade.js";
 export { engineeringDatum, plazaDatum };
 import { laneCut } from "./service-grade.js";
+import { northfieldGrade } from "./northfield-floor.js";
+import { northlandGrade } from "./northland-floor.js";
 import { universityRise } from "./university-rail.js";
 import { extendUniversity, surveyLimit, universityEdge, universityOutside } from "./university-grade.js";
 // Cross sections from NRCan's one metre model. Relative to the main hall
@@ -221,6 +224,9 @@ function band(z) {
 }
 
 export function eastGrade(x, z) {
+  if (x > 1880 && z > 1000) return bridgeportGrade(x, z);
+  if (z < -2970 && z > -3120 && x > 2210 && x < 2370) return northlandGrade(x, z);
+  if (z < -2680 && x > 2270) return northfieldGrade(x, z);
   if (x < tutteWest || x > surveyLimit(z) || z < north || z > universityEdge[1]) return;
   if (z <= columbiaEnd && x >= columbiaStart) return columbiaWestGrade(x,z);
   if (universityOutside(x,z)) return;

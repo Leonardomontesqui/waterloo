@@ -75,7 +75,7 @@ export function limeRigs(scene, root, { lime, phone }, parked, camera) {
       active.delete(s);
       spare.push(model);
     }
-    if (!p.indoor) for (const s of parked) {
+    if (!p.indoor) for (const s of parked.near?.(eye) ?? parked) {
       const { x, z, angle } = s;
       const d2 = (x - eye.x) ** 2 + (z - eye.z) ** 2;
       if (s === p.board || d2 >= range2) continue;

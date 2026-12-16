@@ -11,6 +11,18 @@ export function onPlan(x, z, points) {
   return inside;
 }
 
+export function insetRun(a, b, inset) {
+  const dx = b[0] - a[0],
+    dz = b[1] - a[1];
+  const length = Math.hypot(dx, dz);
+  if (!length) return [a, b];
+  const f = Math.min(0.2, inset / length);
+  return [
+    [a[0] + dx * f, a[1] + dz * f],
+    [b[0] - dx * f, b[1] - dz * f],
+  ];
+}
+
 // Convert between a floor drawing's orthogonal axes and the campus grid.
 // The same transform places the walls, movable doors and floor probes.
 export function axes(x0, z0, angle) {

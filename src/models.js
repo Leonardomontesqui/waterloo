@@ -1,7 +1,13 @@
+import { bindKingUniversitySignals } from "./king-university-fixtures.js";
+import { finishConestoga } from "./conestoga-finish.js";
+import { leafKind, leafKinds } from "./distant-mesh.js";
+import { maskLeaves } from "./leaf-cards.js";
+import { isLaurier } from "./laurier.js";
 import { columbiaFinish } from "./columbia-finishes.js";
 import { finishHouses } from "./house-finish.js";
 import { finishResurrection } from "./resurrection-finish.js";
 import { lesterPanel } from "./lester-panels.js";
+import { northfieldFinish } from "./northfield-finish.js";
 import { grebelFinish } from "./grebel-finish.js";
 import { stjFinish } from "./stj-finish.js";
 import { finishCif } from "./cif-finish.js";
@@ -31,7 +37,10 @@ import { finishKing } from "./king-finish.js";
 import { finishCaroline } from "./caroline-finish.js";
 import { finishIon } from "./ion-uptown-finish.js";
 import { finishPark } from "./park-finish.js";
+import { finishCigi } from "./cigi-finish.js";
+import { finishGallery } from "./clay-glass-finish.js";
 import { finishUptown } from "./uptown-finish.js";
+import { bridgeportFinish } from "./bridgeport-finish.js";
 import { finishSouthRing } from "./south-finish.js";
 import { finishTatham } from "./tatham.js";
 import { finishSouthHall } from "./sch-finish.js";
@@ -50,7 +59,7 @@ import * as T from "three";
 import { collegePanel } from "./college-panel.js";
 import { finishLakeVillage } from "./clv-finish.js";
 import { finishRenison } from "./ren-finish.js";
-import { textures } from "./build";
+import { kingStreetAtlas, texture, textures } from "./build";
 
 import { models, baseOf } from "./model-list.js";
 export { models } from "./model-list.js";
@@ -127,7 +136,9 @@ export async function loadModels(
       scene.position.set(x, base, z);
       scene.name = code;
       scene.updateMatrixWorld(true);
+      if (code === "KingUniversity") bindKingUniversitySignals(scene);
       const colours = hasDistant ? null : skylineColours(scene);
+      let envelope;
       scene.traverse((o) => {
         if (!o.isMesh) return;
         const name = o.material.name;
@@ -147,10 +158,51 @@ export async function loadModels(
           phillipFinish(o, name);
         if (code.startsWith("WCRI-"))
           o.material = wcriMaterial(name, o.material, textures);
+        if (code === "HDP" || code === "Northland") northfieldFinish(o, name, textures);
         if (name === "WCRI legends") o.material = wcriLetters().clone();
         if (name === "Phillip joinery") o.material = phillipJoinery().clone();
         if (name === "Phillip film") o.material = phillipFilm().clone();
         if (name.startsWith("Lester ")) lesterPanel(o, name);
+        const laurier = isLaurier(code);
+        if (
+          ((laurier || code === "KingUniversity") && name === code + " • envelope") ||
+          name === "K262 • cutouts"
+        ) {
+          envelope ??= code === "KingUniversity" ? kingStreetAtlas() : texture("art/" + code);
+          envelope.flipY = false;
+          o.material.map = envelope;
+          if (code !== "LAZ" && name !== "K262 • envelope") o.material.alphaTest = 0.38;
+        }
+        if (name === "WLL • carpet sand" || (laurier && name === code + " • broadloom"))
+          o.material = textures.broadloom;
+        if (name === "FNCC • broadloom" && o.geometry.hasAttribute("color")) {
+          o.material = textures.broadloom.clone();
+          o.material.color.setScalar(1);
+          o.material.vertexColors = true;
+        }
+        if (name === "WLL • garden" || name === "WQD • lawn") o.material = textures.grass;
+        if (laurier && name === code + " • drive") o.material = textures.road;
+        if (name.startsWith("PHIL • light ")) {
+          o.material.emissive.copy(o.material.color);
+          o.material.emissiveIntensity = 1.68;
+        }
+        if (name === "PHIL • envelope") {
+          o.material.emissiveMap = o.material.map;
+          o.material.emissive.setScalar(0.16);
+        }
+        if (laurier && name === code + " • sidewalk")
+          o.material = textures.path;
+        if (laurier && name === code + " • limestone") {
+          o.material = textures.terrazzo.clone();
+          o.material.color.setRGB(2.53, 2.29, 2.02);
+        }
+        if (leafKind(code, name) === leafKinds.canopy)
+          maskLeaves(o.material, leafKinds.canopy);
+        if (code === "LAZ" && /• (lime upholstery|aubergine|blue grey)$/.test(name)) {
+          o.material.normalMap = textures.broadloom.normalMap;
+          o.material.normalScale.setScalar(0.21);
+        }
+        if (name === "LAZ • grasses") o.material.side = T.DoubleSide;
         if (hasDistant) o.layers.set(2);
         if (
           [
@@ -783,6 +835,11 @@ export async function loadModels(
             o.material.color.set(0x51637a);
             o.material.envMapIntensity = 1.013;
           }
+          if (laurier) {
+            o.material.color.set(0x7393a3);
+            o.material.envMapIntensity = 0.83;
+            o.material.opacity = 0.39;
+          }
           if (code === "LIB") {
             o.material.envMapIntensity = 0.81;
             o.material.color.set(0x41606b);
@@ -908,14 +965,21 @@ export async function loadModels(
         if (code === "TC") finishTatham(o, name, textures);
         if (code === "SCH") finishSouthHall(o, name, textures);
         const southRoad = code === "SouthRing" || code === "LotH" ||
-          code === "PhillipJunction" || code === "LesterJunction" ||
+          code === "PhillipJunction" || code === "LesterJunction" || code === "KingUniversity" ||
           code === "KingStreet" || code === "Caroline" || code === "CarolineWest" ||
           code === "WaterlooSpur" || code === "AllenApproach";
         if (southRoad) finishSouthRing(o, name, textures);
         if (name.startsWith("King • ")) finishKing(o, code, name, textures);
         if (name.startsWith("Caroline • ")) finishCaroline(o, name, textures);
+        if (name === "Boardwalk plaque") {
+          o.material.map = texture("art/park-boardwalk");
+          o.material.map.flipY = false;
+        }
         if (name.startsWith("Park • ")) finishPark(o, name, textures);
+        if (code === "CIGI") finishCigi(o, name, textures);
         if (name.startsWith("Mall • ")) finishUptown(o, name, textures);
+        if (code === "CCGG") finishGallery(o, name, textures);
+        if (code === "Bridgeport") bridgeportFinish(o, name, textures);
         if (name.startsWith("CIF • ")) finishCif(o, name, textures);
         if (name.startsWith("OPT • ")) finishOpt(o, name, textures);
         if (name.startsWith("BRH • ")) finishBrh(o, name, textures);
@@ -932,6 +996,7 @@ export async function loadModels(
         o.castShadow = ![
           ...visionNames,
           "Phillip film",
+          "Bridgeport • film",
           "Plaza storefront",
           "Amber film",
           "E3 bridge glass",
@@ -952,15 +1017,17 @@ export async function loadModels(
           "Skylight frit",
           "Engineering skylight",
           "Wright vision",
+          "Gallery mullions",
           "Mall • library vision",
           "Mall • library film",
           "Mall • entry lettering",
           "Mall • falling water",
         ].includes(name);
-        if (code === "ION-Willis" || code === "ION-Square" || name.startsWith("ION • "))
+        if (code === "ION-Willis" || code === "ION-Square" || code === "ION-Conestoga" || name.startsWith("ION • "))
           finishIon(o, name, textures);
         if (southRoad && (name.startsWith("Gateway • ") || name==="Shelter vision")) o.castShadow=false;
         if ((code === "ION" || code === "ION-Park") && name === "Heated glazing") o.castShadow = false;
+        if (code === "CM") finishConestoga(o, name, textures, texture);
         o.receiveShadow = true;
         fixedBounds(o);
         if (hasDistant) visiblePages(o);
@@ -968,6 +1035,10 @@ export async function loadModels(
       if (colours) prepareSkyline(scene, colours);
       scene.userData.range = 300;
       scene.userData.center = scene.position;
+      if (code === "CM" && !hasDistant) {
+        const bounds = new T.Box3().setFromObject(scene, true);
+        scene.userData.rangeDistance = (focus) => bounds.distanceToPoint(focus);
+      }
       return scene;
     }),
   );

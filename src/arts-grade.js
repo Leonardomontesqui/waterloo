@@ -36,6 +36,8 @@ export function artsGrade(x, z) {
     return rise.height(x, z) ?? (z >= 264.618 ? quadY(x, z) : undefined);
   if (z < 310.17) return court.height(x, z);
   if ((z < 350 && x < 20) || (z > 400.36 && x > -9.37)) return;
+  // The roof of the Arts 002 stair enclosure sits below the steps.
+  if (x > 3.423 && x < 6.898 && z < 355.791) return 1.849;
   return surface.height(x, z);
 }
 

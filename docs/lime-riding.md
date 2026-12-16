@@ -1,9 +1,0 @@
-# Riding the Gen4
-
-The [Lime model notes](lime-references.md) document the physical dimensions, reference photos and mesh budgets. The rider uses the same geometry at the local controls and in a multiplayer room. The cast shares the decoded model and textures. Each player gets a moving rig on first use, with a separate brake lamp. Only the local player needs parked copies. The camera controls their detail level, including the shorter mobile range.
-
-[Lime's riding guide](https://help.li.me/hc/en-us/articles/115004746027-How-to-ride-Lime-vehicles) shows the stand folding back and the front foot taking weight before the rear foot. The avatar straddles the board, reaches over the swept grips, plants the left foot forward, then brings the right foot up behind it. Parking reverses the weight shift into a sideways step. The hand and ankle poses are artistic choices fitted to the four game skeletons. The animation simplifies the push-off into the step onto the board.
-
-The index and middle fingers follow the two brake levers. The other fingers stay wrapped around the rubber. Both grips rotate about the raked fork, driven by heading change, speed and the wheelbase. Body and scooter share the same bank and grade. Wheel travel follows signed displacement along the heading, excluding the walk to the scooter, a sideways slide and large network jumps.
-
-Run `node --test test/{lime-model,lime-rider,student-rig,motion}.test.js` to check the packed geometry, skinned palms, fingertips, sole heights, wheel travel, parking transitions and controls. Additional offline side, rear and hand views were checked at rest, at full steering lock and while braking. Across the four near rigs, the lowest sole vertices within the mat measured 143–146 mm over the ground for a 145 mm deck. The rig allows a small amount of skin and tread compression.

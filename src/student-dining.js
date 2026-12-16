@@ -25,10 +25,10 @@ function passage(b, f) {
     fill = 0x967f6e,
     brick = tiledBrick("#444242");
   for (let i = 0; i < steps; i++) {
-    const h = f.surface(i * d),
+    const h = f.surface(i * d) - flock,
       [x, z] = f.at((i + 0.5) * d, 0);
     b.box(x, h / 2 - 0.012, z, d, h + 0.024, width, fill);
-    b.box(x + d / 2 - 0.034, h + 0.005, z, 0.051, 0.012, width, 0xd7d2bc);
+    b.box(x + d / 2 - 0.034, h + 0.005, z, 0.051, 0.012, width - 0.012, 0xd7d2bc);
   }
   const top = 3.982;
   b.box(

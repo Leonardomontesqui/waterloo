@@ -148,8 +148,7 @@ function seating(p, dt) {
   }
 }
 
-function place(p) {
-  const r = p.bus;
+function place(p, r = p.bus) {
   const pos = world(r.car, r.x, r.y, r.z);
   p.x = pos.x;
   p.z = pos.z;
@@ -177,10 +176,9 @@ function land(p) {
   clear(p);
 }
 
-export function busActions(plan) {
-  const { vehicles, stops } = plan;
+export function busActions(plan, buses) {
+  const { stops } = plan;
   const L = plan.road.length;
-  const buses = vehicles.filter((car) => car.kind === "bus");
 
   function nearestBus(p) {
     if (
@@ -304,6 +302,10 @@ export function busActions(plan) {
   function label(p) {
     const car = p.bus?.car;
     if (!car) return;
+    if (car.line) {
+      if (car.stop) return remaining(car) < 3 ? "Doors closing" : car.stop.name;
+      return "Next stop " + car.next.name;
+    }
     if (car.dwell > 0 && !car.served) {
       if (remaining(car) < 3) return "Doors closing";
       const here = stops.find(
@@ -355,14 +357,11 @@ export function busActions(plan) {
     return visible;
   }
 
-  function riding(o) {
-    for (const car of buses) {
-      if (car.gone || !car.mesh?.root.visible) continue;
-      const [x, z] = local(car, o.x, o.z);
-      if (Math.abs(x) < car.width / 2 && Math.abs(z) < car.length / 2)
-        return true;
-    }
-    return false;
+  function carry(o, ride) {
+    const car = buses.find((bus) => bus.code === ride.code);
+    if (!car?.mesh?.root.visible) return false;
+    place(o, { ...ride, car });
+    return true;
   }
 
   return {
@@ -371,7 +370,7 @@ export function busActions(plan) {
     sync,
     label,
     camera,
-    riding,
+    carry,
     leave: (p) => p.bus && clear(p),
   };
 }

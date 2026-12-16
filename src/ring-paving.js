@@ -3,6 +3,7 @@
 import { canvas, PI, textures as t } from "./build.js";
 import { ringGrade } from "./ring-grade.js";
 import { drape } from "./paving.js";
+import { curbRun } from "./curb-joins.js";
 
 export function interpolate(a, c, u) {
   return [a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u];
@@ -184,6 +185,7 @@ export function ringPaving(b, ground = ringGrade) {
   // returns to paving level, with flush profiles at the shared crossings.
   // Each station can lower the upstand independently of its neighbours.
   function curb(edge, side, back = 0.182) {
+    const submit = curbRun(b, side > 0);
     const profile = [-0.272, -0.013, 0.021, 0.044, back, back + 0.003];
     const edges = profile.map((d) => offsetLine(edge, side * d));
     const station = (i) => edges.map((e) => e[i]);
@@ -213,24 +215,24 @@ export function ringPaving(b, ground = ringGrade) {
         panel(mid, c, h, high, v + length * 0.5, length * 0.5);
         return;
       }
+      const faces = [];
       let u = 0;
       for (let k = 1; k < profile.length; k++) {
         const p = vertex(a, k - 1, low),
           q = vertex(a, k, low);
         const end = u + Math.hypot(profile[k] - profile[k - 1], q[1] - p[1]);
-        b.face(
+        faces.push([
           [p, vertex(c, k - 1, high), vertex(c, k, high), q],
-          t.stone,
           [
             [u, v],
             [u, v + length],
             [end, v + length],
             [end, v],
           ],
-          side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2],
-        );
+        ]);
         u = end;
       }
+      submit(faces);
     }
     let v = 0;
     for (let i = 1; i < edge.length; i++) {

@@ -1,4 +1,5 @@
 import { blockchain } from "./davis-blockchain";
+import { seLounge } from "./davis-lounge";
 import { rotunda } from "./davis-rotunda";
 import { rotundaCuts } from "./davis-rotunda-floor";
 import { lectureHalls } from "./davis-lectures";
@@ -18,6 +19,7 @@ const enamel = 0xe4ded2,
 export function davis(b, data) {
   davisWalls(b.walls);
   blockchain(b);
+  seLounge(b);
   const w = b.walls.between(-0.83, 2.211);
   // Bridges over the service lane, the C2 approach and the EIT passage
   // leave the ground free except where their support piers actually sit.
@@ -146,8 +148,8 @@ export function davis(b, data) {
   b.floor(
     [
       [144.92, -156.52],
-      [237.406, -156.52],
-      [237.406, -101.97],
+      [237.404, -156.52],
+      [237.404, -101.97],
       [249.867, -101.97],
       [249.867, -35.78],
       [183.1, -35.78],
@@ -193,7 +195,7 @@ function lectureCorridors(b, data) {
   ]) {
     b.box((l + r) / 2, 1.992, (n + s) / 2, r - l, 3.974, s - n, enamel);
     w.rect((l + r) / 2, (n + s) / 2, r - l, s - n);
-    b.box((l + r) / 2, 0.162, s, r - l, 0.207, 0.092, steel);
+    b.box((l + r) / 2, 0.162, s + 0.023, r - l, 0.207, 0.046, steel);
     for (let [name, p] of data.rooms) {
       if (!name) continue;
       const xs = p.map((q) => q[0]),

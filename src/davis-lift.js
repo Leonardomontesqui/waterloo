@@ -69,10 +69,10 @@ function entrance(b, h, lower) {
     );
   }
   for (const [a, c] of [
-    [left, l],
-    [r, right],
+    [left, l - 0.0755],
+    [r + 0.0755, right],
   ])
-    b.box((a + c) / 2, h + 0.064, z - 0.007, c - a, 0.128, 0.016, shadow);
+    b.box((a + c) / 2, h + 0.064, z - 0.008, c - a, 0.128, 0.016, shadow);
   b.box(
     (cutX + farX) / 2,
     h + (height + lintel) / 2,
@@ -86,7 +86,7 @@ function entrance(b, h, lower) {
     x,
     sill,
     (z + cutZ) / 2,
-    opening + 0.06,
+    opening,
     0.023,
     cutZ - z,
     satin,

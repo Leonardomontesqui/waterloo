@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { settle, startingMoney, firstCarry } from "../src/account.js";
+import { settle } from "../src/account.js";
+import { startingMoney, firstCarry } from "../src/economy.js";
 
 test("A new account keeps a clean name, a valid look and guest money up to a limit", () => {
   const first = settle(null, { name: " Goose  ", look: 3, money: 61.239 }, 1000);
@@ -9,14 +10,10 @@ test("A new account keeps a clean name, a valid look and guest money up to a lim
   assert.equal(settle(null, {}, 0).money, startingMoney);
 });
 
-test("Saved money can only grow at the rate the game pays out", () => {
+test("A save from the browser never changes the balance of an account", () => {
   const saved = { name: "Goose", look: 3, money: 40, at: 0 };
-  assert.equal(settle(saved, { money: 45 }, 1000).money, 45);
-  assert.equal(settle(saved, { money: 500 }, 1000).money, 50.5);
-  assert.equal(settle(saved, { money: 500 }, 60000).money, 80);
-  assert.equal(settle(saved, { money: 12.5 }, 1000).money, 12.5);
-  assert.equal(settle(saved, { money: -4 }, 1000).money, 40);
-  assert.equal(settle(saved, { money: "x" }, 1000).money, 40);
+  for (const money of [500, 12.5, -4, "x"])
+    assert.equal(settle(saved, { money }, 60000).money, 40);
 });
 
 test("Bad names and looks keep the saved values", () => {

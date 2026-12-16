@@ -1,3 +1,4 @@
+import { loadTexture } from "./image-texture.js";
 import { iconWindows } from "./icon-material.js";
 import { wcriCasements } from "./wcri-material.js";
 import {
@@ -61,12 +62,21 @@ const quad = new T.PlaneGeometry(),
   white = 0xffffff;
 const temp = new T.Object3D();
 export const texture = (name) => {
-  const t = new T.TextureLoader().load(materialPath(name));
+  const t = loadTexture(materialPath(name));
   t.wrapS = t.wrapT = T.RepeatWrapping;
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 };
+// The junction signs and generated cycle lanes share a single atlas.
+let kingAtlas;
+export function kingStreetAtlas() {
+  if (!kingAtlas) {
+    kingAtlas = texture("art/KingUniversity");
+    kingAtlas.flipY = false;
+  }
+  return kingAtlas;
+}
 export const textures = {};
 function linear(n) {
   const t = texture("art/" + n);

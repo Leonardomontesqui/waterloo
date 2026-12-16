@@ -1,10 +1,34 @@
 import { axes, floorWalls } from "./plan.js";
-import { iconFloor } from "./icon-grade.js";
+import { iconFrame, iconFloor } from "./icon-grade.js";
+import { amenityHeight } from "./icon-amenity-floor.js";
 
 // u runs south along Phillip and positive v points out across the street.
 // Levels are absolute. Keep the offset between the shopfronts at each end
 // and the inner row flanking the arch.
-export const iconFrame = axes(640, -322, 0.03235 - Math.PI / 2);
+export { iconFrame };
+export const galleryRise = 3.529;
+export const lobbyDepth = 10.26;
+export const galleryHeight = iconFloor + galleryRise;
+export const iconEntries = [-59.305, 58.095].map((u, i) => {
+  const [x, z] = iconFrame.point(u, 26.817);
+  const side = i ? 1 : -1;
+  const frame = axes(
+    ...iconFrame.point(u - 0.2215 * side, 26.817 - lobbyDepth),
+    iconFrame.angle,
+  );
+  return {
+    x,
+    z,
+    u,
+    side,
+    frame,
+    id: i ? "ICON-S" : "ICON-N",
+    y: iconFloor,
+    angle: iconFrame.angle,
+    tower: i ? "south" : "north",
+    arrival: iconFrame.point(u, 28.617),
+  };
+});
 export const units = [
   // id, left, right, storefront, back, entrance
   ["icon-ohime", -44.31, -35.13, 27.611, 18.314, -39.763],
@@ -23,6 +47,21 @@ export const iconDoors = units.map(([id, , , front, , u]) => ({
   finish: 0x292829,
   swing: 1,
 }));
+for (const { u, id } of iconEntries) {
+  iconDoors.push(
+    {
+      ...iconFrame.door(id, u, 26.78, 0, 2.157, iconFloor),
+      kind: "shop",
+      head: 2.307,
+      finish: 0x26262c,
+    },
+    {
+      ...iconFrame.door(id, u, 24.015, 0, 1.71, iconFloor, true),
+      kind: "slide",
+      vestibule: 0,
+    },
+  );
+}
 export const iconRegisters = {
   "icon-ohime": [-39.123, 24.202, 0],
   "icon-citystyle": [-32.872, 24.334, Math.PI / 2],
@@ -40,8 +79,31 @@ export function iconAt(x, z) {
   if (u > -13.471 && u < -11.305 && v < 23.111) return;
   return units.find(([, l, r, d, b]) => u > l && u < r && v > b && v <= d)?.[0];
 }
-export function iconLevel(x, z) {
+export function lobbyAt(x, z, y) {
+  if (
+    x < 610 ||
+    x > 637 ||
+    z < -388 ||
+    z > -256 ||
+    (z > -373 && z < -271) ||
+    y > 11.36
+  )
+    return;
+  const tower = iconEntries[z > -322 ? 1 : 0];
+  const [u, v] = tower.frame.local(x, z);
+  if (Math.abs(u) <= 6.27 && Math.abs(v) <= lobbyDepth) return tower;
+}
+
+export function iconLevel(x, z, y) {
+  if (y > 22.4) return amenityHeight(x, z, y);
   if (iconAt(x, z)) return iconFloor;
+  const tower = lobbyAt(x, z, y);
+  if (!tower) return;
+  const [u, v] = tower.frame.local(x, z);
+  if (Math.abs(u + tower.side * 5.305) < 0.766 && v >= 3.651 && v < 9.161)
+    return iconFloor + galleryRise * Math.min(1, (9.161 - v + 0.145) / 5.51);
+  if (y > galleryHeight - 0.72 && v < 3.661) return galleryHeight;
+  return iconFloor;
 }
 export function iconFront(id) {
   const p = units.find(([unit]) => unit === id);
@@ -86,7 +148,7 @@ export const iconPiers = [
 // each walk is independent of the line of the vehicle bollards.
 export const portal = -0.605;
 export function iconWalls(walls) {
-  const f = floorWalls(walls, iconFrame);
+  const f = floorWalls(walls.between(-Infinity, 22.9), iconFrame);
   const wall = (l, d, r, v) => f.add([l, d], [r, v], 0.045);
   for (const [, l, r, d, b, u] of units) {
     wall(l, d, u - 1.0145, d);
@@ -130,13 +192,15 @@ export function iconWalls(walls) {
     f.rect(-27.746, v, 1.114, 0.706, false);
   for (const v of [15.338, 18.812, 22.132])
     f.rect(-19.584, v, 2.376, 2.543, false);
-  // Lobbies, service doors, the unoccupied shops and the residential
-  // wings stay closed. The parking court is open on both sides.
   for (const pts of [
     [
       [-44.31, 27.611],
       [-52.812, 27.611],
       [-52.812, 26.817],
+      [-58.2265, 26.817],
+    ],
+    [
+      [-60.3835, 26.817],
       [-65.355, 26.817],
       [-65.355, -14.001],
       [-64.493, -14.001],
@@ -177,6 +241,10 @@ export function iconWalls(walls) {
       [63.283, -14.001],
       [64.145, -14.001],
       [64.145, 26.817],
+      [59.1735, 26.817],
+    ],
+    [
+      [57.0165, 26.817],
       [51.602, 26.817],
       [51.602, 27.611],
       [43.074, 27.611],

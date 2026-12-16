@@ -1,15 +1,20 @@
+import { scooterGrid } from "./vehicle-grid.js";
 import "./atlas.css";
 import { censor } from "./moderation.js";
 import { parkChart } from "./waterloo-park.js";
-import { parkStops } from "./map-view.js";
+import { parkStops, streetStops } from "./map-view.js";
+import { drawBusRoute } from "./bus-map.js";
 import { openAtlas, atlasLabels } from "./large-map.js";
 import { lotB } from "./lot-b.js";
 import { point, length as islandLength } from "./island.js";
+import { hospital } from "./hospital-platform.js";
+import { allen } from "./ion-allen-route.js";
 import { square, willis } from "./ion-uptown.js";
+import { research, northfield, conestoga } from "./ion-north-route.js";
 import { parkPoint, parkLength } from "./ion-park.js";
 import { mobileGraphics } from "./render-budget.js";
 import { outlets } from "./directory";
-import { byId, places, scooters, distance, counterAction } from "./places";
+import { byId, places, iconTowers, distance, counterAction } from "./places";
 import { width } from "./grounds";
 import { tileSize } from "./city-plan.js";
 export function maps(
@@ -23,10 +28,13 @@ export function maps(
   preview,
   tracks,
   city,
+  busRoutes,
 ) {
   const directory = [
     ...places,
+    ...iconTowers,
     ...parkStops,
+    ...streetStops,
     ...[...places, byId.SLCB].flatMap((host) =>
       (outlets[host.id] || []).map((store, counter) => {
         const zone = host.walkIn && counterAction(actions, host, counter);
@@ -66,10 +74,32 @@ export function maps(
   // Share the running lines with the bogies. The street tracks extend
   // beyond the campus and park canvases, so cache them in map coordinates.
   const streetRails = new Path2D();
+  const northRails = new Path2D();
   const platforms = new Path2D();
   for (const site of [willis, square]) {
     platforms.moveTo(...site.point(0));
     platforms.lineTo(...site.point(site.length));
+  }
+  if (tracks[0]?.conestoga != null) {
+    for (const site of [research, northfield, allen, hospital]) {
+      platforms.moveTo(...site.point(0));
+      platforms.lineTo(...site.point(site.length));
+    }
+    for (const side of [-1, 1]) {
+      const r = side * (conestoga.edge + conestoga.width / 2);
+      platforms.moveTo(...conestoga.point(0, r));
+      platforms.lineTo(...conestoga.point(conestoga.length, r));
+    }
+    for (const rail of [tracks[0], tracks[1].west]) {
+      const end = rail.sample(rail.start);
+      northRails.moveTo(end.x, end.z);
+      for (let s = rail.start + 5; s < 0; s += 5) {
+        const { x, z } = rail.sample(s);
+        northRails.lineTo(x, z);
+      }
+      const start = rail.sample(0);
+      northRails.lineTo(start.x, start.z);
+    }
   }
   for (const rail of tracks) {
     const path = [];
@@ -114,14 +144,16 @@ export function maps(
     g.strokeStyle = "#75c6df";
     g.lineWidth = 2;
     g.stroke(streetRails);
+    if (atlas || z - (w + h) / (2 * scale) < 0) g.stroke(northRails);
     g.strokeStyle = "#f8d671";
     g.lineWidth = 4.1;
     g.stroke(platforms);
     if (atlas) {
+      if (atlas.route) drawBusRoute(g, atlas.route, scale / atlas.ratio);
       atlasLabels(
         g,
         atlas,
-        directory,
+        atlas.route?.points ?? directory,
         selected,
         target,
         player,
@@ -157,7 +189,7 @@ export function maps(
           p === target ? "#ffd137" : "#fff",
           mini ? 23 : 24,
         );
-    for (const s of scooters)
+    for (const s of scooterGrid.near({ x, z }, radius))
       if (s !== player.board) marker(s, "●", "#a6ed45", mini ? 22 : 16);
     if (target?.pin) marker(target, "◆", "#ffd137", 24);
     for (const friend of peers.values()) {
@@ -254,6 +286,7 @@ export function maps(
       interior,
       target,
       city,
+      routes: busRoutes?.(),
       select(p, request) {
         selected = p;
         if (request) preview?.(p);

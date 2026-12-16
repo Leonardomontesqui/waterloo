@@ -1,4 +1,4 @@
-import { textures as t } from "./build.js";
+import { curbRun } from "./curb-joins.js";
 import {
   northRows,
   northX,
@@ -127,7 +127,7 @@ export function northernTrim(b, p, parking = false) {
     }
     let v = 0,
       prev = cross(1, 0, v);
-    const index = side > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+    const submit = curbRun(b, side > 0);
     for (let i = 1; i < edge.length; i++) {
       const a = edge[i - 1],
         c = edge[i],
@@ -136,13 +136,13 @@ export function northernTrim(b, p, parking = false) {
       for (let n = 1; n < cuts.length; n++) {
         const u = cuts[n],
           next = cross(i, u, v + u * length);
+        const faces = [];
         for (let k = 1; k < section.length; k++)
-          b.face(
+          faces.push([
             [prev.pts[k - 1], next.pts[k - 1], next.pts[k], prev.pts[k]],
-            t.stone,
             [prev.uv[k - 1], next.uv[k - 1], next.uv[k], prev.uv[k]],
-            index,
-          );
+          ]);
+        submit(faces);
         prev = next;
       }
       v += length;

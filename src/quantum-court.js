@@ -1,6 +1,7 @@
 import { PI, textures as t } from "./build";
 import { northGrade, northX, northZ } from "./quantum-floor.js";
 import { rockGarden, pergolaVines } from "./quantum-garden.js";
+import { insetRun } from "./plan.js";
 
 const steel = 0xabaeac,
   concrete = 0xc3bfb6,
@@ -165,7 +166,7 @@ function west(b) {
     [-49.82, -13.107, -51.386, -28.719],
   ]) {
     b.line([x, z], [u, v], 0.338, 0.216, 0.648, 0xb9afa2);
-    b.line([x, z], [u, v], 0.664, 0.244, 0.061, 0xc2b8aa);
+    b.line(...insetRun([x, z], [u, v], -0.014), 0.664, 0.244, 0.061, 0xc2b8aa);
     b.walls.add([x, z], [u, v], 0.103, false);
   }
   for (const z of [

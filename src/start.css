@@ -402,6 +402,10 @@ body.choosing #hud {
 #start .side:hover {
   color: inherit;
 }
+#start .save {
+  color: inherit;
+  border: 1px solid #ffffff3d;
+}
 #start .pack {
   color: #ffcf93;
   font-size: 13px;

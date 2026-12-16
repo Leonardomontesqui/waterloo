@@ -32,7 +32,8 @@ const roads = [
 // Coordinates are in campus metres. The tile format uses local decimetres.
 const tie = new Map([
   ["704.4,175.5", [3, 703.26, 189.03]],
-  ["809.7,177.5", [3]],
+  // Take over on the measured 17.14 m end section just west of Sunview.
+  ["809.7,177.5", [2, 913.72, 177.37]],
   ["831,187.7", [2, 827.43, 194.71]],
   ["817.2,161.9", [4, 826.49, 219.8]],
   ["834.1,183.6", [1, 913.01, 184.24]],

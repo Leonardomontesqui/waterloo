@@ -1,7 +1,8 @@
 import * as T from "three";
+import { loadTexture } from "./image-texture.js";
 
 export function installPoster(world, url) {
-  const map = new T.TextureLoader().load(url);
+  const map = loadTexture(url);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
   const poster = new T.Mesh(

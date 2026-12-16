@@ -1,5 +1,4 @@
 // Run from the repository root after installing the optional art tools.
-// See docs/character-references.md for the asset sources and rebuild command.
 import { Document, NodeIO } from "@gltf-transform/core";
 import {
   EXTMeshoptCompression,

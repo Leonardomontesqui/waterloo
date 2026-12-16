@@ -87,9 +87,17 @@ function glassStair(b, f) {
     const u = pitch * (i + 0.5) + (i >= steps / 2 ? landing : 0),
       [x, z] = at(u, 0);
     const h = surface(u) + nose / 2;
-    b.box(x, h - 0.035, z, pitch + 0.012, 0.065, width, 0x41454c);
+    b.box(x, h - 0.035, z, pitch + 0.012, 0.065, width - 0.018, 0x41454c);
     b.box(x - 0.019, h - 0.013, z, pitch + 0.042, 0.027, width, 0xbcbeb9);
-    b.box(x - pitch * 0.5 + 0.008, h + 0.002, z, 0.046, 0.006, width, 0x4b5052);
+    b.box(
+      x - pitch * 0.5 + 0.008,
+      h + 0.002,
+      z,
+      0.046,
+      0.006,
+      width - 0.012,
+      0x4b5052,
+    );
   }
   const [x, z] = at(run * 0.5, 0);
   b.box(x, surface(start) - 0.064, z, landing, 0.128, width, 0xc0bfba);

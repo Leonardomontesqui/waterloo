@@ -1,9 +1,24 @@
+import { isLaurier } from "./laurier.js";
+import {
+  bhimasMark,
+  osmowsMark,
+  laurierDecal,
+  laurierLeaf,
+  libraryWordmark,
+  macdonaldNotice,
+  macdonaldRoom,
+  mortysHours,
+  mortysLeaf,
+  philsEntry,
+  wellnessDecals,
+} from "./laurier-door.js";
 import { aluminiumEntrance } from "./aluminium-entrance.js";
 import { lakeDoor } from "./clv-door.js";
 import { renisonDoor } from "./ren-door.js";
 import { icefieldDoors } from "./cif-doors.js";
 import { accountingLeaf } from "./hagey.js";
 import { museumDoor } from "./brh-door.js";
+import { parkDoor } from "./park-doors.js";
 import { grebelDoors } from "./grebel-doors.js";
 import { clinicSliders } from "./hs-entrance.js";
 import { echDoor } from "./ech-door.js";
@@ -33,6 +48,7 @@ import { libraryDoors } from "./davis-library-doors";
 import { davisSliders } from "./davis-entrance";
 import { mathEntrance } from "./mathematics-entrance";
 import { porterDoors } from "./porter-doors";
+import { windLobby } from "./icon-door.js";
 import { shopEntrance } from "./shop-entrances";
 
 export function installDoors(world) {
@@ -75,11 +91,15 @@ export function installDoors(world) {
       frames.push({ pivot, leaves: museumDoor(pivot, d), d, opening: 0 });
       continue;
     }
+    if (d.building === "SH" || d.building === "FARM") {
+      frames.push({ pivot, leaves: parkDoor(pivot, d), d, opening: 0 });
+      continue;
+    }
     if (d.building === "CGR") {
       frames.push({ pivot, leaves: grebelDoors(pivot, d), d, opening: 0 });
       continue;
     }
-    if (d.building === "HS") {
+    if (d.building === "HS" || d.building === "PI") {
       frames.push({ pivot, leaves: clinicSliders(pivot, d), d, opening: 0 });
       continue;
     }
@@ -127,6 +147,10 @@ export function installDoors(world) {
       frames.push({ pivot, leaves: tunnelPair(pivot, d), d, opening: 0 });
       continue;
     }
+    if (d.kind === "slide" && (d.building === "ICON-N" || d.building === "ICON-S")) {
+      frames.push({ pivot, leaves: windLobby(pivot, d), d, opening: 0 });
+      continue;
+    }
     if (d.kind === "shop") {
       frames.push({
         pivot,
@@ -144,7 +168,7 @@ export function installDoors(world) {
       frames.push({ pivot, leaves: libraryDoors(pivot, d), d, opening: 0 });
       continue;
     }
-    if (d.kind === "slide" && d.building === "DC") {
+    if (d.kind === "slide" && d.vestibule) {
       frames.push({ pivot, leaves: davisSliders(pivot, d), d, opening: 0 });
       continue;
     }
@@ -185,7 +209,20 @@ export function installDoors(world) {
         const leaf = new Build(),
           w = d.single ? width - 0.14 : width * 0.5 - 0.06;
         const x = -side * w * 0.5;
-        if (d.kind === "tatham") {
+        const laurier = isLaurier(d.building);
+        if (d.building === "K210" || d.building === "K262") {
+          laurierLeaf(leaf, w, side, shopGlass, d.hardware);
+        } else if (d.building === "K272") {
+          mortysLeaf(leaf, w, side, shopGlass);
+        } else if (d.building === "WSS") {
+          laurierLeaf(leaf, w, side, shopGlass, d.hardware, d.wellness);
+        } else if (d.building === "WMD") {
+          if (d.single) macdonaldRoom(leaf, w);
+          else laurierLeaf(leaf, w, side, shopGlass, d.hardware, !d.internal);
+        } else if (laurier) {
+          const clear = ["WLL", "FNCC", "PHIL", "K232", "K247", "K248", "WSC", "WBA", "K192", "WPE", "WSB", "WDH", "WTA", "DAWB"].includes(d.building);
+          laurierLeaf(leaf, w, side, clear ? shopGlass : t.atrium);
+        } else if (d.kind === "tatham") {
           interviewLeaf(leaf, d, w, side, t.insideGlass);
         } else if (d.kind === "split") {
           engineeringStairDoor(leaf, d, w);
@@ -350,12 +387,25 @@ export function installDoors(world) {
           );
         }
         const group = leaf.finish();
+        if (d.building === "K210") {
+          if (!d.single) osmowsMark(group, x, side);
+        } else if (d.building === "K262") {
+          if (d.restaurant && side === 1) bhimasMark(group, x);
+        } else if (d.building === "K272") {
+          if (side === 1) mortysHours(group, x);
+        } else if (d.building === "WMD" && !d.internal) {
+          if (side === 1) macdonaldNotice(group, x);
+        } else if (d.wellness) wellnessDecals(group, x, side);
+        else if (d.building === "PHIL") philsEntry(group, x);
+        else if (laurier && side === 1 && bank === count - 1)
+          laurierDecal(group, x);
+        if (d.building === "WLL") libraryWordmark(group, x);
         group.position.set(centre + side * (d.single ? w * 0.5 : w), 0, 0);
         pivot.add(group);
         leaves.push([group, side, { bank, width: w, depth: 0 }]);
       }
     }
-    posts.box(0, 2.509, 0, d.width, 0.144, 0.185, hardware);
+    posts.box(0, 2.509, 0, d.width, 0.144, d.headerDepth ?? 0.185, hardware);
     pivot.add(posts.finish());
 
     frames.push({ pivot, leaves, d, opening: 0 });

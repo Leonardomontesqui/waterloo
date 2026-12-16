@@ -1,3 +1,4 @@
+import { vehicleGrid } from "./vehicle-grid.js";
 import { carReturn, states } from "./session.js";
 import * as T from "three";
 import { createCar } from "./car-model.js";
@@ -12,6 +13,7 @@ import { axlePlane } from "./parking-grade.js";
 // scene with articulated wheels, transparent panes and furnishings.
 export function garage(world, material, mobile = false) {
   const cars = [];
+  const parked = vehicleGrid();
   const { walls, group } = world;
   const stamp = new T.Matrix4(),
     tilt = new T.Matrix4().makeRotationX(-Math.PI / 2);
@@ -52,6 +54,7 @@ export function garage(world, material, mobile = false) {
       };
       car.edge = parkCollider(walls, car);
       cars.push(car);
+      parked.add(car);
     }
   }
   function contact(car) {
@@ -83,8 +86,7 @@ export function garage(world, material, mobile = false) {
     if (p.board || p.seated || p.speed > 3 || p.action || !contacts) return;
     let selected,
       distance = Infinity;
-    for (const car of cars) {
-      if (car.driver) continue;
+    for (const car of parked.near(p)) {
       const d = accessDistance(p, car, walls);
       if (d < distance) {
         selected = car;
@@ -126,6 +128,7 @@ export function garage(world, material, mobile = false) {
       lean: 0,
       turn: 0,
     });
+    parked.remove(car);
     active.add(car);
   }
   // Getting in or out runs as a timed entry on the car, only for cars with
@@ -271,6 +274,7 @@ export function garage(world, material, mobile = false) {
     placement.setPosition(car.x, car.y, car.z).multiply(car.base);
     car.batch.userData.setParked(car.index, true, placement);
     car.edge = parkCollider(walls, car);
+    parked.add(car);
     contact(car);
   }
   function follow(p, car) {
@@ -458,6 +462,11 @@ export function garage(world, material, mobile = false) {
   }
   return {
     cars,
+    active,
+    *nearby(p, radius) {
+      yield* parked.near(p, radius);
+      yield* active;
+    },
     register,
     finish,
     nearest,

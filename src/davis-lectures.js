@@ -110,14 +110,14 @@ function vestibules(b, h) {
     b.box(-upperSide / 2, 1.456, side * 2.953, upperSide, 2.912, 0.069, red);
     b.box(
       (back - upperSide) / 2,
-      1.456,
+      1.44525,
       side * 4.269,
       -back - upperSide,
-      2.91,
+      2.8905,
       0.128,
       0x39546c,
     );
-    b.box(-upperSide / 2, 2.832, side * 3.922, upperSide, 0.115, 1.89, red);
+    b.box(-upperSide / 2, 2.832, side * 3.86575, upperSide, 0.115, 1.7775, red);
     b.box(0.144, 1.434, side * 4.796, 0.087, 2.868, 0.173, red);
     b.box(0.144, 1.434, side * 2.942, 0.087, 2.868, 0.174, red);
     b.box(0.144, 2.843, side * 3.868, 0.087, 0.119, 1.695, red);
@@ -305,7 +305,7 @@ function shell(b) {
   }
   // Projection glazing, a dark room behind the glass, and the sorting
   // station against the wall underneath it.
-  b.box(0.047, 4.439, 0, 0.154, 2.642, 5.721, grey);
+  b.box(0.0545, 4.439, 0, 0.169, 2.642, 5.721, grey);
   pane(b, 0.178, 2.217, 0, 5.688, 1.778, t.insideGlass, 0xa5afb2, PI / 2);
   for (const y of [1.328, 3.103])
     b.box(0.168, y, 0, 0.077, 0.058, 5.746, black);

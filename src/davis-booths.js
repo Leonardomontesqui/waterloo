@@ -36,7 +36,7 @@ export function studyBooths(b, actions) {
   wall(centre, rear, right - left, 0.101);
   b.box(centre, 3.072, front, right - left, 1.61, 0.108, chalk);
   b.box(centre, 3.24, -93.617, right - left, 0.126, 2.819, chalk);
-  b.box(centre, 2.263, front, right - left, 0.023, 0.113, blue);
+  b.box(centre, 2.25925, front, right - left, 0.0155, 0.113, blue);
   for (const [i, room] of quietRooms.entries()) {
     const { x, z, width, left: l, right: r, name } = room;
     const m = (l + r) / 2,

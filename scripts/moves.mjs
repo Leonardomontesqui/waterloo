@@ -103,6 +103,7 @@ const packs = [
       get_up: "LayToIdle",
       throw: "OverhandThrow",
       dash: "Shield_Dash_RM",
+      carry: "Walk_Carry_Loop",
     },
   },
 ];

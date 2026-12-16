@@ -8,7 +8,7 @@ import { stairEdges } from "./levels.js";
 
 export function needlesHall(b) {
   for (const { q, y, holes, i } of nhPlates)
-    plate(b, q, y, holes, 0.267, i === 0 ? t.stone : t.terrazzo);
+    plate(b, q, y, holes, 0.267, i === 0 ? t.stone : t.terrazzo, i === 0 ? 0.004 : 0);
   for (const { q, y, outer } of nhLandings)
     if (!outer) plate(b, q, y, [], 0.172);
   for (const [a, c, y] of nhGuards) {

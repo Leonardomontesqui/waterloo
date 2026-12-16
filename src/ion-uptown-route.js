@@ -116,8 +116,7 @@ export function streetRun(line, south, parkTime, end) {
     [leave, line.uptown, 0],
   ];
   // Northbound reads these points in reverse, slowing into the King curve.
-  // The off-map transfer is at the approach to Allen. Both trains have
-  // cleared William by a full draw distance, including the trailing cab.
+  // The city service picks up these final speeds on the Allen approach.
   if (south) {
     stops.push([leave + 12.5, line.uptown + 65.625, 10.5]);
     stops.push([leave + 38, line.uptown + 333.375, 10.5]);

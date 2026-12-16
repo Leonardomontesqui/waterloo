@@ -98,9 +98,12 @@ function shell(b) {
       t.sidelight,
     );
   }
-  for (const rect of davisCuts) {
-    for (let i = 0; i < 4; i++)
-      b.line(rect[i], rect[(i + 1) % 4], height + 0.236, 0.05, 0.472, 0xc5bdb1);
+  for (const [[l, n], , [r, s]] of davisCuts) {
+    const y = height + 0.236;
+    for (const z of [n + 0.0125, s - 0.0125])
+      b.box((l + r) / 2, y, z, r - l, 0.472, 0.025, 0xc5bdb1);
+    for (const x of [l + 0.0125, r - 0.0125])
+      b.box(x, y, (n + s) / 2, 0.025, 0.472, s - n - 0.05, 0xc5bdb1);
   }
 
   function wall(x, z, w, d, m = cream) {
@@ -164,9 +167,9 @@ function studyWells(b) {
     ])
       b.box(centre, height, (n + end) / 2, depth, rise, end - n, 0xd5d1c9);
     for (const edge of [n, end])
-      b.box(centre, 1.731, edge, depth, 2.887, 0.109, navy);
+      b.box(centre, 1.73375, edge, depth, 2.8415, 0.109, navy);
     for (const height of [0.293, 3.163])
-      b.box(outer, height, (n + end) / 2, 0.082, 0.067, end - n, navy);
+      b.box(outer, height, (n + end) / 2, 0.092, 0.067, end - n - 0.109, navy);
     b.box(x, 1.687, s, w, 4.255, 0.113, cream);
     b.box(x, 0.058, n, w, 1.033, 0.114, navy);
     b.box(x, 3.533, n, w, 0.663, 0.119, navy);
@@ -277,7 +280,7 @@ function stair(b, f) {
       z,
       0.043,
       h > 1 ? 0.049 : 0.022,
-      1.544,
+      h > 1 ? 1.564 : 1.544,
       h > 1 ? 0xe5ae25 : navy,
     );
   // Low return panel protects feet under the flight, leaving the

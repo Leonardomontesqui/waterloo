@@ -1,24 +1,31 @@
 import { asset } from "./asset.js";
+import { refresh } from "./still-matrices.js";
+import { showOnly } from "./shown-children.js";
 
 // Three normally walks hidden children too. Outdoor roots have independent
-// render batches. Skip a hidden branch as a whole, then force its entire
-// transform chain current on its first visible frame, including children
-// with fixed local matrices. Explicit updateWorldMatrix calls still work.
+// render batches, so skip a hidden branch as a whole. Each object knows which
+// version of its parent it last used, so a branch catches up once shown.
 export function updateVisibleBranches(force) {
-  this.updateWorldMatrix(false, false, force);
+  refresh(this, force);
   if (!this.visible) return;
-  for (const child of this.children)
-    if (child.visible) child.updateMatrixWorld(true);
+  const children = showOnly(this);
+  for (let i = 0, l = children.length; i < l; i++)
+    if (children[i].visible) children[i].updateMatrixWorld(force);
 }
 
 // A nearby group may sit behind a whole concrete floor. Use the player's
 // focus (feet + 1.36 m), so an orbit cannot pull in a storey of desks.
 // Leave atria and other spaces with long vertical views unrestricted.
-export function inDetailRange({ eyeMin, eyeMax, views, center, range }, focus) {
+export function inDetailRange(
+  { eyeMin, eyeMax, views, center, range, rangeDistance },
+  focus,
+) {
   if (
     (eyeMin !== undefined && focus.y < eyeMin) ||
     (eyeMax !== undefined && focus.y > eyeMax) ||
-    center.distanceToSquared(focus) >= range * range
+    (rangeDistance
+      ? rangeDistance(focus) >= range
+      : center.distanceToSquared(focus) >= range * range)
   )
     return false;
   // Only for rooms with known lines of sight. Include the entire approach

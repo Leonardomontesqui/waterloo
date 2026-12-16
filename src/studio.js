@@ -37,6 +37,8 @@ export function studio({ renderer, avatar, pose }, stage) {
   background.colorSpace = T.SRGBColorSpace;
   scene.background = background;
   let target = 1,
+    shown = false,
+    warming = null,
     angle = 0.13,
     dist,
     height;
@@ -60,9 +62,15 @@ export function studio({ renderer, avatar, pose }, stage) {
     avatar.detail(0, look);
     // Keep requesting the chosen assets, but never show another body
     // underneath the loading message while a selection is in flight.
-    pose.avatar.visible = ready;
     const rect = stage.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
+    // Link the body's shaders in the background before it first appears,
+    // so the page does not freeze while the loading screen fades.
+    if (ready && !warming) {
+      pose.avatar.visible = true;
+      warming = renderer.compileAsync(scene, camera).then(() => (shown = true));
+    }
+    pose.avatar.visible = ready && shown;
     const aspect = rect.width / rect.height;
     const [d, h, w] = views[target];
     const distance = Math.max(d, w / aspect);

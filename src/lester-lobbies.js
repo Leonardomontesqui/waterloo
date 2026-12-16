@@ -18,13 +18,13 @@ export const lesterLandings = lesterSteps.map(
     frame: axes(x, z, a),
     x,
     z,
-    reach: Math.hypot(w / 2, length),
+    reach: Math.hypot(w / 2, length + (steps ? run / (2 * steps) : 0)),
     apron: axes(x, z, a + Math.PI),
     r: w / 2,
     length,
     y,
     steps,
-    run,
+    tread: steps ? run / steps : 0,
   }),
 );
 
@@ -83,15 +83,20 @@ export function lesterInterior(x, z, level = false) {
     for (const p of lesterLandings) {
       if (Math.abs(p.z - z) > p.reach || Math.abs(p.x - x) > p.reach) continue;
       const [u, v] = p.frame.local(x, z);
-      if (v < 0 || v > p.length || Math.abs(u) > p.r) continue;
+      if (v < 0 || v > p.length + p.tread / 2 || Math.abs(u) > p.r) continue;
       if (!p.steps) {
         const toe = eastGrade(...p.frame.point(u, p.length)) + 0.053;
         return p.y + ((toe - p.y) * v) / p.length;
       }
-      // Interpolate across the noses so the avatar can climb the rendered
-      // treads without a full riser of camera motion in one frame.
-      const toe = eastGrade(...p.frame.point(u, p.length));
-      return toe + (p.y - toe) * Math.min(1, (p.length - v) / p.run);
+      // The cast treads are level across the sloping walk. Pass through
+      // each tread centre, blending the first riser into the approach.
+      const climbed = (p.length - v) / p.tread + 0.5;
+      if (climbed >= p.steps) return p.y;
+      const toe = eastGrade(...p.frame.point(0, p.length)) + 0.055;
+      const rise = (p.y - toe) / p.steps;
+      if (climbed >= 1) return toe + climbed * rise;
+      const walk = eastGrade(x, z);
+      return walk + (toe + rise - walk) * climbed;
     }
   }
   if (x < 783 || x > 839 || z < -305 || z > 103) return;

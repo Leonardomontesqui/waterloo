@@ -1,5 +1,6 @@
 import { plate, partitions, office, stepGuard, sign } from "./health-detail";
 import { textures as t } from "./build";
+import { insetRun } from "./plan.js";
 import { staircase } from "./staircase";
 import { stairEdges } from "./levels.js";
 import {
@@ -225,8 +226,8 @@ function tunnel(b) {
     const a = artsTunnel[i],
       d = artsTunnel[(i + 1) % artsTunnel.length];
     b.line(a, d, one + 1.26, 0.13, 2.52, 0xe3dfd6);
-    b.line(a, d, one + 0.113, 0.164, 0.199, 0x554536);
-    b.line(a, d, one + 1.11, 0.159, 0.041, 0x966c43);
+    b.line(...insetRun(a, d, 0.003), one + 0.113, 0.164, 0.199, 0x554536);
+    b.line(...insetRun(a, d, 0.004), one + 1.11, 0.159, 0.041, 0x966c43);
     b.walls.between(one - 0.17, ceiling - 0.36).add(a, d, 0.071);
   }
   for (const [x, z, a] of [

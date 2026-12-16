@@ -142,7 +142,7 @@ function sofa(b, { x, y, z, a, width }) {
   const box = (u, h, v, w, H, d, m) =>
     b.box(x + c * u + s * v, y + h, z - s * u + c * v, w, H, d, m, a);
   box(0, 0.219, 0, width, 0.314, 0.879, 0x222824);
-  box(0, 0.588, -0.307, width, 0.804, 0.267, 0x252626);
+  box(0, 0.588, -0.307, width - 0.018, 0.804, 0.267, 0x252626);
   for (const j of [-1, 1]) {
     box(j * (width / 2 - 0.078), 0.445, 0.027, 0.154, 0.473, 0.806, 0x302e29);
     box(

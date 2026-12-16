@@ -1,6 +1,6 @@
 // Joint along the back of the east sidewalk. z increases toward University.
 // Heights relative to Davis, from the NRCan ground returns for the sidewalk,
-// not the older parking surface behind it. See docs/phillip.md.
+// not the older parking surface behind it.
 export const phillipX = (z) => 615 + 0.019 * z;
 
 // [z, back of walk, road near crown]. Keep the actual cross sections through

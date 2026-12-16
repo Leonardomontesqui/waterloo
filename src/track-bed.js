@@ -7,6 +7,7 @@ import {
 } from "three";
 import { location } from "./island.js";
 import { parkCentre } from "./ion-park.js";
+import { ballastProfile } from "./park-rail.js";
 import { crossingRise } from "./east-grade.js";
 
 // The car solver and both edges of the rail head use the same arc-length
@@ -288,10 +289,11 @@ export function trackBallast(b, [west, east], material) {
       p = line.sample(d);
     const f = line.sample(d + 0.21).sub(line.sample(d - 0.21));
     const shift = (sign * Math.hypot(f.x, f.z)) / f.z;
-    return [
-      [p.x + 1.89 * shift, p.y + 0.018, z],
-      [p.x + 2.17 * shift, p.y - 0.056, z],
-    ];
+    return ballastProfile.map(([offset, height]) => [
+      p.x + offset * shift,
+      p.y + height,
+      z,
+    ]);
   }
   let prev;
   for (const z of stops) {

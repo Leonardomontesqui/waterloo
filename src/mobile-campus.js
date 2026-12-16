@@ -2,6 +2,7 @@ import { campusDecoder } from "./campus-decoder.js";
 import { campusUploads } from "./campus-uploads.js";
 import * as T from "three";
 import { asset } from "./asset.js";
+import { maskLeaves } from "./leaf-cards.js";
 import { unpackDistance } from "./distant-mesh.js";
 import {
   buildingCache,
@@ -33,6 +34,19 @@ const glass = new T.MeshStandardMaterial({
   side: T.DoubleSide,
   forceSinglePass: true,
 });
+const foliage = new Map();
+function leafMaterial(kind) {
+  if (!foliage.has(kind)) {
+    const material = new T.MeshStandardMaterial({
+      roughness: 0.79,
+      vertexColors: true,
+      flatShading: true,
+    });
+    foliage.set(kind, maskLeaves(material, kind));
+  }
+  return foliage.get(kind);
+}
+
 async function distant(code) {
   const r = await fetch(asset("/mobile/art/" + code + ".distant"));
   if (!r.ok) throw Error("Missing distant mesh for " + code);
@@ -46,24 +60,32 @@ async function distant(code) {
     colours,
     solid,
     glass: panes,
+    leaves,
+    uv,
+    kind,
     sun,
   } = unpackDistance(data);
   const [x, z] = models[code];
   const group = new T.Group();
   group.position.fromArray(lower).add(new T.Vector3(x, baseOf(code), z));
   group.scale.setScalar(scale);
-  const coords = new T.BufferAttribute(positions, 3);
-  const tones = new T.BufferAttribute(colours, 3, true);
-  function add(indices, material, parent = group) {
+  const start = positions.length - 3 * (uv.length / 2);
+  const coords = new T.BufferAttribute(positions.subarray(0, start), 3);
+  const tones = new T.BufferAttribute(colours.subarray(0, start), 3, true);
+  const caster = new T.Group();
+  caster.position.copy(group.position);
+  caster.scale.copy(group.scale);
+  function add(indices, material, parent = group, attributes) {
     if (!indices.length) return;
     const geo = new T.BufferGeometry();
-    geo.setAttribute("position", coords);
-    if (material !== depth) geo.setAttribute("color", tones);
+    geo.setAttribute("position", attributes?.position ?? coords);
+    if (parent === group) geo.setAttribute("color", attributes?.color ?? tones);
+    if (attributes) geo.setAttribute("uv", attributes.uv);
     geo.setIndex(new T.BufferAttribute(indices, 1));
     const mesh = new T.Mesh(geo, material);
-    mesh.castShadow = material === depth;
-    mesh.receiveShadow = material !== depth;
-    mesh.layers.set(material === depth ? 1 : 2);
+    mesh.castShadow = parent === caster;
+    mesh.receiveShadow = parent === group;
+    mesh.layers.set(parent === caster ? 1 : 2);
     mesh.userData.drawOnly = true;
     mesh.raycast = () => {};
     parent.add(mesh);
@@ -72,10 +94,19 @@ async function distant(code) {
   add(panes, glass);
   // Shadow geometry shares the exact same vertex buffer but must never
   // vanish with camera occlusion or when a new model finishes loading.
-  const caster = new T.Group();
-  caster.position.copy(group.position);
-  caster.scale.copy(group.scale);
   add(sun, depth, caster);
+  if (leaves.length) {
+    // The leaf indices are local to the tail of the two streams. Both
+    // passes share these attributes and test the same alpha mask.
+    const attributes = {
+      position: new T.BufferAttribute(positions.subarray(start), 3),
+      color: new T.BufferAttribute(colours.subarray(start), 3, true),
+      uv: new T.BufferAttribute(uv, 2, true),
+    };
+    const material = leafMaterial(kind);
+    add(leaves, material, group, attributes);
+    add(leaves, material, caster, attributes);
+  }
   for (const part of [group, caster]) {
     part.updateMatrixWorld(true);
     for (const o of part.children) {
@@ -102,6 +133,7 @@ function host(entry, player) {
   root.name = code;
   const [x, z] = models[code];
   root.userData.range = 300;
+  if (code === "CM") root.userData.rangeDistance = distance;
   root.userData.center = new T.Vector3(x, baseOf(code), z);
   let near = false;
   root.userData.detail = (_camera, mobile, hidden = false) => {

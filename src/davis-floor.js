@@ -17,6 +17,12 @@ import {
   studyRoomDoor,
 } from "./davis-basement-floor.js";
 import { southWing, southDoors } from "./davis-south.js";
+import {
+  hallWall,
+  inLounge,
+  loungeDoor,
+  loungeWalls,
+} from "./davis-lounge-plan.js";
 import { flight, stairEdges } from "./levels.js";
 // +Z in the local campus grid is toward the library stacks. The east and
 // west entrances don't directly oppose one another. Keep their own centres.
@@ -72,6 +78,7 @@ export const dcDoors = [
     swing: -1,
     kind: "club",
   },
+  { ...loungeDoor, y: decks[1] },
   ...quietRooms,
   ...meetingDoors,
   ...southDoors(decks),
@@ -135,6 +142,7 @@ export function davisLocation(x, z, y = 0) {
   if (lower) return lower;
   if (y > 0.424) {
     if (y < 6.35 && inClub(x, z)) return "DC 2531 · Waterloo Blockchain";
+    if (y < 6.35 && inLounge(x, z)) return "DC 2577 · SE Lounge";
     if (openFlights.some((f) => f.sample(x, z, y) !== undefined))
       return "Davis Centre · Gallery stair";
     if (x < 195.16 && z < -143.7)
@@ -200,6 +208,7 @@ function onDeck(x, z, third) {
       (!third && x >= 183.1 && z >= -84.444 && z <= -82.064)
     );
   if (x > 237.375) return !third && inClub(x, z);
+  if (!third && inLounge(x, z)) return true;
   if (z < -156.397 || z > -35.927) return false;
   // The offices over 1302/1304 fill the north wing between the
   // cross-halls. Only the clock atrium breaks that run of floor.
@@ -333,9 +342,22 @@ export function davisWalls(walls) {
     [202.109, 230.591, -156.513, -151.744],
     [202.109, 230.591, -149.611, -129.688],
     [202.109, 230.591, -127.446, -115.501],
-    [202.148, 230.375, -102.473, -35.763],
   ])
     upper.rect((l + r) / 2, (n + b) / 2, r - l, b - n);
+  // Only 2577 opens through the rooms above the library.
+  const [north, south] = [-1, 1].map(
+    (s) => loungeDoor.z + (s * loungeDoor.width) / 2,
+  );
+  upper.poly([
+    [hallWall, north],
+    [hallWall, -102.473],
+    [202.148, -102.473],
+    [202.148, -35.763],
+    [hallWall, -35.763],
+    [hallWall, south],
+  ]);
+  walls.between(5.995, 10.051).add([hallWall, north], [hallWall, south]);
+  loungeWalls(mezz);
   upper.add([198.866, -156.402], [233.555, -156.402]);
   upper.add([202.121, -115.493], [202.121, -106.037], 0.055, false);
   upper.add([230.584, -115.493], [230.584, -106.037], 0.055, false);

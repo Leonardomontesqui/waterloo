@@ -20,8 +20,16 @@ function centre(building, name, frame, plan, wings, bounds) {
   const stairs = climbs.map(([a, b, w, n]) => flight(a, b, w, n));
   const seat = roomSeats(building, rooms, chairs);
   const covers = (x, z) => x >= west && x <= east && z >= north && z <= south;
+  const reveal = building === "REV" ? 0.006 : 0;
   const doors = entries.map(([key, u, v, y, angle, width]) => ({
-    ...frame.door(building, u, v, angle, width, y),
+    ...frame.door(
+      building,
+      u - reveal * Math.sin(angle),
+      v - reveal * Math.cos(angle),
+      angle,
+      width,
+      y,
+    ),
     hardware: 0xb3b1a4,
     kind: "aluminium",
     head: key.startsWith("Creek walk") ? 2.542 : 2.581,

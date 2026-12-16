@@ -3,6 +3,7 @@ import { teaching } from "./environment-three-teaching";
 import { DoubleSide, MeshStandardMaterial, Vector3 } from "three";
 import { Build, PI, textures as t } from "./build";
 import { roomPlates } from "./room-plates";
+import { insetRun } from "./plan.js";
 import { roomFront } from "./interior-jambs";
 import {
   ceiling,
@@ -186,7 +187,7 @@ function divisions(b, n) {
     const low = y + head;
     b.line(a, r, (top + low) / 2, d, top - low, wallColour[finish]);
     if (!head && Math.hypot(r[0] - a[0], r[1] - a[1]) > 0.19)
-      b.line(a, r, y + 0.061, d + 0.015, 0.117, 0x676668);
+      b.line(...insetRun(a, r, 0.003), y + 0.061, d + 0.015, 0.117, 0x676668);
   }
 }
 function fixedDoors(world, n) {

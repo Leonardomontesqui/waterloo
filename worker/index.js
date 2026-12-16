@@ -13,17 +13,21 @@ import {
   cleanChat,
   carReturn,
   validSteal,
+  validCut,
+  validBend,
   canSteal,
   carOf,
   nearest,
   relayTick,
   states,
 } from "../src/session.js";
-import { settle } from "../src/account.js";
+import { updateAccount } from "../src/account.js";
+import { cents } from "../src/economy.js";
+import { mendTime } from "../src/fence-lines.js";
 import { getUser, handleAuth } from "./hanzpo-auth.js";
 import { adminPage } from "./admin-page.js";
 
-const events = new Set(["gesture", "chat", "steal", "open"]);
+const events = new Set(["gesture", "chat", "steal", "open", "cut", "bend"]);
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -52,7 +56,8 @@ async function account(request, env, ctx) {
   } catch {
     return new Response(null, { status: 400 });
   }
-  return json(await ctx.exports.Profile.getByName(user.sub).save(input));
+  const result = await ctx.exports.Profile.getByName(user.sub).save(input);
+  return json(result, result.error ? 409 : 200);
 }
 
 async function telemetry(request) {
@@ -78,15 +83,59 @@ async function telemetry(request) {
   return new Response(null, { status: 204 });
 }
 
+const requestId = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+// One per account, and the only writer of its balance.
 export class Profile extends DurableObject {
-  async load() {
-    return (await this.ctx.storage.get("profile")) ?? null;
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.sql = ctx.storage.sql;
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY, at INTEGER NOT NULL, kind TEXT NOT NULL,
+      item TEXT, cents INTEGER NOT NULL, balance INTEGER NOT NULL)`);
   }
-  async save(input) {
-    const saved = await this.ctx.storage.get("profile");
-    const next = settle(saved, input, Date.now());
-    await this.ctx.storage.put("profile", next);
-    return next;
+  load() {
+    return this.ctx.storage.kv.get("profile") ?? null;
+  }
+  save(input) {
+    const saved = this.load();
+    if (input?.action) {
+      if (!requestId.test(input.id))
+        return { error: "Unknown transaction", profile: saved };
+      if (
+        this.sql.exec("SELECT 1 FROM payments WHERE id = ?", input.id).toArray()
+          .length
+      )
+        return saved;
+    }
+    const now = Date.now();
+    const { profile, entry, error } = updateAccount(saved, input, now);
+    if (error) return { error, profile: saved };
+    if (profile === saved) return saved;
+    profile.at = now;
+    const balance = cents(profile.money);
+    this.ctx.storage.transactionSync(() => {
+      this.ctx.storage.kv.put("profile", profile);
+      const opening = balance - (entry?.cents ?? 0);
+      this.sql.exec(
+        `INSERT INTO payments SELECT 'opening', ?, 'opening', NULL, ?, ?
+          WHERE NOT EXISTS (SELECT 1 FROM payments)`,
+        now,
+        opening,
+        opening,
+      );
+      if (entry)
+        this.sql.exec(
+          "INSERT INTO payments VALUES (?, ?, ?, ?, ?, ?)",
+          input.id,
+          now,
+          entry.kind,
+          entry.item,
+          entry.cents,
+          balance,
+        );
+    });
+    return profile;
   }
 }
 
@@ -255,6 +304,11 @@ export class CampusRoom extends DurableObject {
     const message = JSON.stringify(["count", this.clients.size]);
     for (const target of this.clients.keys()) this.post(target, message);
   }
+  announce(source, kind, peer) {
+    const message = JSON.stringify([kind, [peer.id, peer.name]]);
+    for (const target of this.clients.keys())
+      if (target !== source) this.post(target, message);
+  }
   // Public rooms only relay nearby players. Everyone still gets a coarse
   // list of where the rest are, for the map.
   roster(now) {
@@ -361,6 +415,7 @@ export class CampusRoom extends DurableObject {
     ws.serializeAttachment({ id, state: null, key: this.key, name, admin });
     this.clients.set(ws, client(id, null, name, admin));
     this.note("join", { id, name });
+    this.announce(ws, "joined", { id, name });
     ws.send(JSON.stringify(["hello", id, Date.now(), name]));
     const parked = [];
     for (const [key, packet] of await this.ctx.storage.list({
@@ -371,6 +426,15 @@ export class CampusRoom extends DurableObject {
       else this.ctx.storage.delete(key);
     }
     if (parked.length) this.post(ws, ["parked", parked]);
+    const cuts = [];
+    for (const [key, [side, at, mode]] of await this.ctx.storage.list({
+      prefix: "cut:",
+    })) {
+      const age = (Date.now() - at) / 1000;
+      if (age < mendTime) cuts.push([key.slice(4), side, age, mode]);
+      else this.ctx.storage.delete(key);
+    }
+    if (cuts.length) this.post(ws, ["cuts", cuts]);
     this.census();
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
@@ -487,12 +551,35 @@ export class CampusRoom extends DurableObject {
           this.post(target, ["stolen", [peer.id, state[1]]]);
       return;
     }
+    if (validCut(state, peer.state)) {
+      if (now - (peer.sawed ?? 0) < 1500) return;
+      peer.sawed = now;
+      this.ctx.storage.put("cut:" + state[1], [state[2], now, "cut"]);
+      const out = JSON.stringify(["cut", [state[1], state[2], "cut"]]);
+      for (const target of this.clients.keys())
+        if (target !== ws) this.post(target, out);
+      return;
+    }
+    if (validBend(state, peer.state)) {
+      if (now - (peer.sawed ?? 0) < 1500) return;
+      peer.sawed = now;
+      const key = "cut:" + state[1];
+      this.ctx.storage.get(key).then((held) => {
+        if (held && (now - held[1]) / 1000 < mendTime) return;
+        this.ctx.storage.put(key, [0, now, "bend"]);
+      });
+      const out = JSON.stringify(["cut", [state[1], 0, "bend"]]);
+      for (const target of this.clients.keys())
+        if (target !== ws) this.post(target, out);
+      return;
+    }
     if (validDoorRequest(state, peer.state)) {
       const out = JSON.stringify(["open", [state[1], peer.state]]);
       for (const [target] of this.watchers(ws, peer)) this.post(target, out);
       return;
     }
-    if (state?.length === 2 && events.has(state[0])) return;
+    if ((state?.length === 2 || state?.length === 3) && events.has(state[0]))
+      return;
     if (!validSnapshot(state)) {
       this.reject(peer, "Invalid state", message);
       return;
@@ -569,6 +656,7 @@ export class CampusRoom extends DurableObject {
       this.post(target, message);
     }
     this.clients.delete(ws);
+    this.announce(ws, "left", peer);
     if (carOf(peer.state) >= 0) this.park(peer.state);
     if (!this.clients.size) this.ctx.storage.deleteAll();
     else this.schedule();

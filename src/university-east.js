@@ -109,22 +109,7 @@ export function universityCarriageway(p) {
     [771.34,766.61],[789.93,792.66],[803.97,807.86],[830.94,834.19],
     [850.4,844.73],[876.02,878.02],[898.03,901.18],
   ]);
-  // Tie both lanes into the through road at Sunview. A much gentler
-  // merge beyond the junction meets the existing streamed city street.
-  p.slab(
-    [
-      l.at(-1),
-      [931.5, 168.8],
-      [966.74, 169.6],
-      [1015.1, 170.1],
-      [1015.1, 179.1],
-      [966.74, 182.6],
-      [931.5, 185.9],
-      s3.at(-1),
-    ],
-    undefined,
-    0.015,
-  );
+  // The city surface meets both curbs from here past Sunview to Albert.
   // Entrance beside 131 University.
   // prettier-ignore
   p.slab([[781.52,189.44],[788.63,189.44],[787.45,199],[782.95,199]],undefined,.015);

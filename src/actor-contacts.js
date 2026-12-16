@@ -11,6 +11,22 @@ const across = new Vector3(1, 0, 0);
 
 // Joint angles fitted to the skinned fingertips at the two lever stops.
 // Three joints per finger, in contactLimb order, in radians.
+// Saw grips in the saw's own frame: a point on the handle, the side of it the
+// palm presses on, and the way the thumb lies along it.
+const sawGrips = [
+  {
+    point: new Vector3(0, -0.1325, -0.2455),
+    palm: new Vector3(1, 0, 0),
+    thumb: new Vector3(0, 0.581, 0.814),
+    radius: 0.018,
+  },
+  {
+    point: new Vector3(0.01, 0, 0),
+    palm: new Vector3(0, -0.95, 0.3),
+    thumb: new Vector3(-1, 0, 0),
+    radius: 0.016,
+  },
+];
 const restingGrip = [
   0, 0.195, 0.405, 0.1, 0.385, 0.53, 1.21, 0.13, 0.62, 0.94, 0.285, 0.93,
 ];
@@ -441,5 +457,78 @@ export function actorContacts(bones, { aim, reach }, rotate) {
     closeHand(arm, closure * w);
   }
 
-  return { sit, tap, serve, hold, ride };
+  // Close one hand around a bar. The palm direction points from the hand
+  // into the bar, the thumb direction runs along it.
+  function grasp(arm, point, palm, thumb, radius, curl, w) {
+    z.copy(thumb).normalize();
+    x.copy(palm).multiplyScalar(arm.side).normalize();
+    y.crossVectors(z, x).normalize();
+    x.crossVectors(y, z);
+    target
+      .copy(point)
+      .addScaledVector(x, -arm.side * (radius + 0.013))
+      .addScaledVector(y, -0.088);
+    pole.set(arm.side * 0.6, -1, -0.45);
+    reach(arm.arm, arm.elbow, arm.wrist, target, pole, w);
+    orientHand(arm, w);
+    for (const { bone, base, bend } of arm.fingers) {
+      q.setFromAxisAngle(across, bend * curl).premultiply(base);
+      bone.quaternion.slerp(q, w);
+    }
+    for (const { bone, rotation } of arm.thumbs)
+      bone.quaternion.slerp(rotation, w);
+  }
+
+  const point = new Vector3(),
+    palm = new Vector3(),
+    thumb = new Vector3(),
+    chest = new Vector3(),
+    tilt = new Quaternion(),
+    level = new Quaternion();
+  // The saw hangs from the chest, so it carries the walk and both hands
+  // stay on their handles. bite leans it into the fence.
+  function saw(frame, bite, time, limp) {
+    rotate(bones.spine, 0.1 * bite, -0.08 - 0.1 * bite, 0);
+    rotate(bones.chest, 0.06 * bite, -0.08 - 0.08 * bite, 0);
+    rotate(bones.neck, 0.1 * bite, 0.12 + 0.16 * bite, 0);
+    bones.chest.getWorldPosition(chest);
+    bones.chest.getWorldQuaternion(tilt);
+    level.identity().slerp(tilt, limp ? 1 : 0.25);
+    const shake = 0.004 * bite;
+    frame.position
+      .set(
+        -0.1 - 0.02 * bite + Math.sin(time * 91) * shake,
+        -0.18 - 0.03 * bite + Math.sin(time * 77) * shake,
+        0.385 + 0.02 * bite,
+      )
+      .applyQuaternion(level)
+      .add(chest);
+    q.setFromAxisAngle(up, 0.3 - 0.12 * bite);
+    frame.quaternion.copy(level).multiply(q);
+    q.setFromAxisAngle(across, 0.08 + 0.06 * bite);
+    frame.quaternion.multiply(q);
+    for (let i = 0; i < 2; i++) {
+      const grip = sawGrips[i];
+      point
+        .copy(grip.point)
+        .applyQuaternion(frame.quaternion)
+        .add(frame.position);
+      palm.copy(grip.palm).applyQuaternion(frame.quaternion);
+      thumb.copy(grip.thumb).applyQuaternion(frame.quaternion);
+      grasp(limbs[i], point, palm, thumb, grip.radius, 0.7, 1);
+    }
+  }
+
+  // Right and left points on two upright bars, in the avatar frame.
+  function bars(points, w, effort) {
+    rotate(bones.spine, 0.1 * w - 0.12 * effort, 0, 0);
+    rotate(bones.neck, 0.06 * w, 0, 0);
+    for (let i = 0; i < 2; i++) {
+      const side = limbs[i].side;
+      palm.set(-side, 0, 0.25);
+      grasp(limbs[i], points[i], palm, up, 0.008, 0.92, w);
+    }
+  }
+
+  return { sit, tap, serve, hold, ride, saw, bars };
 }

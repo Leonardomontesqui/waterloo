@@ -6,7 +6,16 @@ import { surveySurface } from "./survey-surface.js";
 import { halves } from "./paving.js";
 import { offsetLine } from "./ring-paving.js";
 import { axes } from "./plan";
-import { bank, stations, tread, quadY, lip, pit } from "./quad-floor";
+import {
+  apronSections,
+  bank,
+  stations,
+  tread,
+  quadY,
+  survey,
+  lip,
+  pit,
+} from "./quad-floor";
 const graphite = 0x232326,
   porcelain = 0xe3ddce,
   mustard = 0xf7b820,
@@ -107,10 +116,7 @@ function banks(b) {
       m,
     );
   };
-  const sections = [
-    12, 18.776, 21.5, 26.44, 30.82, 32.006, 33.372, 34.677, 36.37, 40.83,
-    45.228, 49.648, 54.141, 57.89,
-  ];
+  const sections = apronSections;
   const profiles = [216, 217.71, 219.42, 221.13, 222.84, 224.48, 228.35];
   for (let i = 1; i < sections.length; i++)
     for (let j = 1; j < profiles.length; j++) {
@@ -190,12 +196,12 @@ function banks(b) {
         const l = p[i - 1],
           r = p[i];
         const v =
-          Math.min(h[i], quadY(l, n - 0.001), quadY(r, n - 0.001)) - 0.072;
+          Math.min(h[i], survey(l, n - 0.001), survey(r, n - 0.001)) - 0.072;
         b.wall(
           [r, n],
           [l, n],
           v,
-          Math.max(h[i], quadY(l, n - 0.001), quadY(r, n - 0.001)) - v,
+          Math.max(h[i], survey(l, n - 0.001), survey(r, n - 0.001)) - v,
           path,
         );
       }
@@ -211,7 +217,7 @@ function banks(b) {
 function terrace(b) {
   b.walls.add([30.82, 228.35], [56.942, 228.35], 0.078, false);
   // Stainless barrier on the raised edge of the long parallel ramp.
-  const rise = (x) => quadY(x, 227);
+  const rise = (x) => survey(x, 227);
   for (let j = 0; j <= 132; j++) {
     const x = 30.935 + j * 0.197;
     b.box(

@@ -205,3 +205,38 @@ export function lesterApproach(row, housingGrade) {
     }
   return row;
 }
+
+// The survey stops east of Lester. Match the two different return banks
+// there before carrying the generated north-south road over the join.
+// Preserve the measured yards and the entire first and last cross section.
+export function sunviewBank(rows) {
+  const north = rows.find((row) => row.z === -80.03);
+  const south = rows.find((row) => row.z === -13.61);
+  const start = north.points.at(-2)[1],
+    end = sample(south.points, 879);
+  return rows.map(({ z, points }) => {
+    const lower = z >= -38.062;
+    const yard = lower ? [846, sample(points, 846)] : points.at(-3);
+    const x = lower ? 879 : points.at(-2)[0];
+    const y =
+      z > north.z && z < south.z
+        ? start + (end - start) * ((z - north.z) / (south.z - north.z))
+        : sample(points, x);
+    const axis = 919.3 + (z - 3.4) * (z < 3.4 ? 2.9 / 190.5 : 4.2 / 174);
+    const ease = Math.min(1, (z - rows[0].z) / 44, (rows.at(-1).z - z) / 44);
+    const slope = (y / (975 - x)) * (1 - ease) + 0.014 * ease;
+    const centre = (y * (975 - axis)) / (975 - x);
+    const shoulder = (d) => [axis + d, centre - slope * d];
+    return {
+      z,
+      points: [
+        ...points.slice(0, -3),
+        yard,
+        [x, y],
+        shoulder(-6.35),
+        shoulder(6.35),
+        points.at(-1),
+      ],
+    };
+  });
+}

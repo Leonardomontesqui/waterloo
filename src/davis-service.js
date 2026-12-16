@@ -223,10 +223,14 @@ export function counterService({
     }
     till.collect(p);
   }
-  function contact(pad) {
+  async function contact(pad) {
     const result = till.contact(p, pad, balance());
     if (result === "paid") {
-      pay(pad.item.cost);
+      const order = till.order;
+      const delay = order.left;
+      order.left = Infinity;
+      if (!(await pay(store.name, pad.item.title))) return till.cancel(order);
+      order.left = delay;
       tone(846, 0.17);
       notify("Paid for order #" + till.order.number);
     }

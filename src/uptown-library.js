@@ -21,8 +21,15 @@ function precinct(x, z) {
     survey.map(([a, b, y]) => [1000 + a / 200, 1140 + b / 200, y / 1000]),
     paving,
   );
+  // Independently rounded junctions can leave a slit less than one
+  // survey cell wide, exposing the ground several metres below the walk.
+  const cell = 0.005;
   return (
     pavement(x, z) ??
+    pavement(x - cell, z) ??
+    pavement(x + cell, z) ??
+    pavement(x, z - cell) ??
+    pavement(x, z + cell) ??
     (z >= 1240 && onPlan(x, z, civicBlock) ? lobby : undefined)
   );
 }

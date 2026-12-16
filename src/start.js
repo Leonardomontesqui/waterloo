@@ -162,7 +162,7 @@ export function startScreen({ name, look, fresh }, game, done, { editing, signIn
       <label for="player-name">Display name <small id="name-hint" aria-live="polite"></small></label>
       <input id="player-name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name" aria-describedby="name-hint" required>
       <button class="gold" type="submit">${editing ? "Save" : "Play " + icon("arrow")}</button>
-      ${editing ? '<button type="button" class="side" data-action="cancel">Cancel</button>' : signIn ? '<button type="button" class="side" data-action="sign-in">Sign in with Google to save progress</button>' : ""}
+      ${editing ? '<button type="button" class="side" data-action="cancel">Cancel</button>' : signIn ? '<button type="button" class="side save" data-action="sign-in">Sign in with Google to save your progress</button>' : ""}
     </div>
    </div>`;
   document.body.classList.add("choosing");

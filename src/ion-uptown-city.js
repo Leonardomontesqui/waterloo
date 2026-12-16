@@ -1,3 +1,5 @@
+import { hospitalHeight } from "./hospital-platform.js";
+import { allenHeight } from "./allen-platform.js";
 import land from "./ion-uptown-land.json" with { type: "json" };
 import { trimTile } from "./city-overlap.js";
 import { tileSize } from "./city-plan.js";
@@ -62,10 +64,49 @@ function carolineRise(x, z) {
   );
 }
 
+// Each line spans the dropped edge of one landing at Erb and Caroline.
+// Match the flared ramps on the WaterlooSpur mesh at the curb and behind it.
+const landings = [
+  [1019.88, 1351.0, 1022.42, 1354.18],
+  [1044.49, 1353.18, 1045.94, 1349.64],
+  [1047.04, 1348.45, 1049.64, 1346.25],
+  [1045.54, 1333.61, 1049.21, 1333.74],
+  [1035.53, 1317.48, 1035.95, 1322.91],
+  [1025.66, 1317.81, 1025.85, 1323.23],
+  [1019.37, 1328.01, 1023.09, 1327.68],
+  [1021.92, 1320.1, 1023.18, 1317.09],
+  [1017.54, 1321.84, 1019.4, 1318.03],
+  [1014.19, 1325.99, 1016.43, 1323.58],
+  [1013.63, 1344.5, 1016.71, 1347.09],
+  [1044.0, 1360.91, 1044.02, 1363.12],
+];
+
+function erbWalk(x, z) {
+  if (x < 1011 || x > 1052 || z < 1315 || z > 1366) return 0.16;
+  const lip = 0.245,
+    run = 1.36;
+  let nearest = (lip + run) ** 2;
+  for (const [a, b, c, d] of landings) {
+    const u = c - a,
+      v = d - b;
+    const along = ((x - a) * u + (z - b) * v) / (u * u + v * v);
+    const t = Math.max(0, Math.min(1, along));
+    nearest = Math.min(nearest, (x - a - t * u) ** 2 + (z - b - t * v) ** 2);
+  }
+  const rise = Math.max(0, (Math.sqrt(nearest) - lip) / run);
+  return 0.042 + 0.118 * rise;
+}
+
 export function streetHeight(x, z) {
+  if (x > 1594 && x < 1666 && z > 2472 && z < 2562)
+    return hospitalHeight(x, z);
+  if (x > 1274 && x < 1332 && z > 1984 && z < 2101) {
+    const h = allenHeight(x, z);
+    if (h !== undefined) return h;
+  }
   if (x < 826 || x > 1307 || z < 1283 || z > 2040) return;
   const base = inside(west, x, z) ? carolineRise(x, z) : 0;
-  if (inside(walks, x, z)) return base + 0.16;
+  if (inside(walks, x, z)) return base + erbWalk(x, z);
   if (base || inside(streets, x, z)) return base + 0.025;
 }
 

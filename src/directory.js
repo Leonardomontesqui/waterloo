@@ -1,3 +1,4 @@
+import { conestogaShops } from "./conestoga-shops.js";
 import { shopFront } from "./plaza-floor.js";
 // Placements in metres, measured at the frontage. Angles point out of the
 // doorway. Names follow the plaza survey snapshot. Prices are game values.
@@ -696,7 +697,23 @@ shopUnit("central",retail("Waterloo Central Supermarket","2a6591","fffeee","Mang
 shopUnit("machi",tea("Machi Machi","27292e","fffcf2","Crème brûlée milk tea","Strawberry panna cotta","Bubble tea"));
 shopUnit("uniclaw",shop("UniClaw","arcade","de608e","fff9e7",[],"Claw machine arcade"));
 shopUnit("bbq",dine("bb.q Village","145646","f3d18f","Golden fried chicken","Soy garlic wings","Korean fried chicken"));
+shopUnit("STP", shop("Staples", "retail", "c82031", "ffffff", [
+  ["Notebook", 4], ["Ballpoint pen", 2], ["Graph paper", 3], ["USB drive", 9],
+], "620 King Street North"));
+shopUnit("DQK", shop("Dairy Queen Grill & Chill", "kitchen", "bd2239", "fff6da", [
+  ["Vanilla cone", 3], ["Blizzard", 6], ["Cheeseburger", 7], ["Chicken strips", 8],
+], "628 King Street North"));
+shopUnit("OSN", dine("Osmow’s Shawarma", "a32424", "ffffff", "Chicken on the Rocks", "Falafel wrap", "628 King Street North"));
+shopUnit("CPZ", oven("City Pizza", "ba2221", "ffffff", "Pepperoni slice", "Garlic bread", "628 King Street North"));
+shopUnit("MBK", dine("Mary Brown’s Chicken", "152e49", "f79a35", "Big Mary", "Chicken and taters", "622 King Street North"));
+shopUnit("FFK", dine("Fusion Five", "272524", "e0ba7c", "Butter chicken", "Chicken noodles", "622 King Street North"));
+shopUnit("CBK", dine("CascaBowl’s", "16654d", "fff1db", "Burrito bowl", "Quesadilla", "622 King Street North"));
 export const storefronts = plaza;
+export const lazeez = shop("Lazeez Shawarma", "kitchen", "171717", "ffffff", [
+  ["On the Rocks", 12.5],
+  ["On the Sticks", 13],
+  ["Chicken wrap", 9.5],
+]);
 const tim = shop(
   "Tim Hortons",
   "tim",
@@ -820,12 +837,44 @@ const slc = [
   ),
   desk("Turnkey Desk", "222526", "ffcc36", "Campus information"),
 ];
+function groceries(name, paint, a, b) {
+  const market = retail(name, paint, "ffffff", a, b, "Groceries");
+  market.menu.push({ title: "Bread for the geese", cost: 3, bread: 8 });
+  return market;
+}
+
 export const outlets = {
+  LAZ: [
+    shop(
+      "Byte 75 Coffee and Social",
+      "coffee",
+      "252332",
+      "ecc18b",
+      [
+        ["Coffee", 2],
+        ["Cappuccino", 3.5],
+        ["Muffin", 2.5],
+        ["Grilled cheese", 6],
+      ],
+      "Lazaridis Hall",
+    ),
+  ],
+  WMT: [groceries("Walmart Supercentre", "0053a0", "Trail mix", "Apple juice")],
+  SBY: [groceries("Sobeys Bridgeport", "006941", "Fresh berries", "Croissant")],
+  ...conestogaShops(retail, dine, cafe, desk, shop),
   DC: [
     davisTim,
     desk("DC Bytes", "263a41", "f0b946", "Closed during construction"),
   ],
   SLC: slc,
+  HDP: [
+    shop("The Home Depot", "retail", "e85914", "ffffff", [
+      ["Moving box", 2],
+      ["Packing tape", 3],
+      ["LED light bulb", 4],
+      ["Tape measure", 8],
+    ], "600 King Street North"),
+  ],
   SLCB: [
     retail(
       "Bike Centre",
@@ -939,6 +988,15 @@ export const outlets = {
       "Athletics",
     ),
   ],
+  PI: [
+    dine(
+      "Black Hole Bistro",
+      "283a40",
+      "efe6d1",
+      "Chicken and rice",
+      "Soup and bread",
+    ),
+  ],
   ML: [
     tim,
     dine(
@@ -990,5 +1048,20 @@ export const outlets = {
   ],
   CPH: [
     cafe("Engineering C&D", "452555", "ead1ff", "Blueberry muffin", "EngSoc"),
+  ],
+  FNCC: [
+    oven("Pizza Pizza", "ec631f", "ffffff", "Pepperoni slice", "Panzerotti"),
+    dine("Harvey’s", "1b3458", "f5bd52", "Cheeseburger", "Veggie burger"),
+    dine("Zoca", "a02a21", "fff5dc", "Burrito bowl", "Tacos"),
+    dine("Ah So Korea", "242326", "ffffff", "Bulgogi bowl", "Bibimbap"),
+    cafe("1911 Coffee Company", "3a2b20", "fefbf0", "Flat white"),
+    cafe("Union Market", "412a65", "ffffff", "Chai tea"),
+    pub("Wilf’s", "66352b", "ffe9cd", "Chicken wrap", "Spinach dip"),
+    retail("International News", "222224", "ffffff", "Notebook", "Pen"),
+  ],
+  WDH: [
+    dine("Farm Stand", "435a34", "fff8df", "Quinoa bowl", "Chickpea salad"),
+    dine("The Grill", "8e4321", "fff8df", "Chicken breast", "Bean burger"),
+    oven("Bakeshop", "8c6525", "fff8df", "Blueberry muffin", "Cinnamon bun"),
   ],
 };

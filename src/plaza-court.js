@@ -3,6 +3,7 @@
 // as the vehicles. Only the rolled noses stand proud of the concrete.
 import { canvas, textures as t } from "./build.js";
 import { offsetLine, interpolate } from "./ring-paving.js";
+import { curbRun } from "./curb-joins.js";
 import { eastGrade } from "./east-grade.js";
 import { diagonal, plazaRows } from "./plaza-lot.js";
 import { courtAccess } from "./court-parking.js";
@@ -13,6 +14,7 @@ import { plazaFixtures } from "./plaza-fixtures.js";
 // rim over them with a vertical face on either side. A sloping gutter
 // through the deck would cut into the walkway on every grade change.
 function rim(b, edge, side = -1, closed = false) {
+  const submit = curbRun(b, side < 0);
   const path = closed ? [edge.at(-1), ...edge, edge[0], edge[1]] : edge;
   const backs = offsetLine(path, side * 0.159);
   const lift = (p, h) => [p[0], eastGrade(...p) + h, p[1]];
@@ -45,10 +47,10 @@ function rim(b, edge, side = -1, closed = false) {
       [0.159, length],
       [0, length],
     ];
-    for (let k = 0; k < 3; k++) {
-      const vertices = [l[k], l[k + 1], r[k + 1], r[k]];
-      b.face(vertices, t.stone, uv, side < 0 ? undefined : [0, 2, 1, 0, 3, 2]);
-    }
+    const faces = [];
+    for (let k = 0; k < 3; k++)
+      faces.push([[l[k], l[k + 1], r[k + 1], r[k]], uv]);
+    submit(faces);
   }
   for (let i = closed ? 2 : 1; i < path.length - (closed ? 1 : 0); i++) {
     const a = path[i - 1],

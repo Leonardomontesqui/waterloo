@@ -17,7 +17,7 @@ function doors(group, offset, y) {
     const b = new Build(Infinity);
     b.box(0, 1.101, 0, 0.035, 2.198, 0.496, steel, 0, 0, 0, textures.zinc);
     b.box(0, 1.092, -0.244, 0.039, 2.181, 0.012, black);
-    b.box(0, 0.066, 0, 0.039, 0.132, 0.491, 0x827f75);
+    b.box(0, 0.066, 0.004, 0.039, 0.132, 0.484, 0x827f75);
     const part = b.finish();
     part.position.set(offset - s * 0.031, y, 0);
     group.add(part);

@@ -1,3 +1,16 @@
+import { westStopLevel } from "./grt-west-pads.js";
+import { boardwalkLevel } from "./boardwalk-plan.js";
+import { boardwalkPlazaLevel } from "./boardwalk-plaza-plan.js";
+import { conestogaLevel, nearConestoga } from "./conestoga-floor.js";
+import { northfieldLevel as northfieldBridgeLevel } from "./northfield-bridge.js";
+import { scooterGrid } from "./vehicle-grid.js";
+import { highwayLevel } from "./king-highway.js";
+import { weberLevel } from "./weber-bridge.js";
+import { kingFrontageLevel } from "./king-frontage-grade.js";
+import { kingUniversityLevel } from "./king-university.js";
+import { conestogaLevel as conestogaStationLevel } from "./conestoga-station.js";
+import { northfieldLevel } from "./ion-northfield.js";
+import { laurierLevel } from "./laurier.js";
 import { columbiaInterior } from "./columbia-rooms.js";
 import { cifLevel } from "./cif-floor.js";
 import { uwpCourtLevel } from "./uwp-court-floor.js";
@@ -72,6 +85,7 @@ import { healthHeight } from "./health-floor.js";
 import { northGrade } from "./north-grade.js";
 import { pacGrade } from "./pac-grounds.js";
 import { pacLevel } from "./pac-entry.js";
+import { researchLevel } from "./ion-research.js";
 import { stationHeight } from "./island.js";
 import { engineeringHeight } from "./engineering.js";
 import { earthLevel } from "./earth-floor.js";
@@ -190,7 +204,7 @@ export class Walls {
     for (const s of this.near(p.x, p.z)) {
       if (
         s === skip ||
-        (camera && (!s.high || (p.overCars && s.vehicle))) ||
+        (camera && (!s.high || s.water || (p.overCars && s.vehicle))) ||
         (p.vault && !s.high && !s.vehicle && p.lift + 0.55 > (s.top ?? 1))
       )
         continue;
@@ -621,6 +635,7 @@ export class Player {
       angle: this.angle,
       y: this.y,
     });
+    if (scooterGrid.has(this.board)) scooterGrid.add(this.board);
     this.board = null;
     this.x += 0.58 * Math.cos(this.angle);
     this.z -= 0.58 * Math.sin(this.angle);
@@ -792,7 +807,7 @@ export class Player {
       const floor = inside ? 0 : groundY(this.x, this.z, this.y);
       const rise = floor - this.y;
       this.y =
-        !inside && Math.abs(rise) < 0.2
+        !inside && Math.abs(rise) < 0.35
           ? this.y + clamp(rise, -4.8 * dt, 4.8 * dt)
           : floor;
     }
@@ -813,6 +828,42 @@ export class Player {
 }
 
 export function groundY(x, z, height = 0) {
+  if (z < -2479) {
+    const northfield = northfieldBridgeLevel(x, z, height);
+    if (northfield !== undefined) return northfield;
+  }
+  if (z > 6517 && z < 7859) {
+    const pad = westStopLevel(x, z);
+    if (pad !== undefined) return pad;
+  }
+  if (x < -2900 && z > 2770) {
+    const platform = boardwalkPlazaLevel(x, z) ?? boardwalkLevel(x, z);
+    if (platform !== undefined) return platform;
+  }
+  if (x > 2000 && z < -1500) {
+    const highway = highwayLevel(x, z, height);
+    if (highway !== undefined) return highway;
+  }
+  if (z < -2530) {
+    const station = northfieldLevel(x, z);
+    if (station !== undefined) return station;
+  }
+  if (nearConestoga(x, z)) {
+    const slab = conestogaLevel(x, z);
+    if (slab !== undefined) return slab;
+  }
+  if (x >= 2380 && x <= 2487 && z >= -2290 && z <= -2108) {
+    const station = conestogaStationLevel(x, z);
+    if (station !== undefined) return station;
+  }
+  if (z >= -1143 && z <= -1053 && x >= 416 && x <= 471) {
+    const platform = researchLevel(x, z);
+    if (platform !== undefined) return platform;
+  }
+  if (z < -1915 && x >= 1070 && x <= 1410) {
+    const weber = weberLevel(x, z, height);
+    if (weber !== undefined) return weber;
+  }
   if (x <= -1000 && z <= -400) {
     const village = lakeLevel(x, z) ?? lakeGrade(x, z);
     if (village !== undefined) return village;
@@ -960,6 +1011,16 @@ export function groundY(x, z, height = 0) {
     const level = platformHeight(x, z) ?? streetHeight(x, z);
     if (level !== undefined) return level;
   }
+  const shops = kingFrontageLevel(x, z, height);
+  if (shops !== undefined) return shops;
+  // The raised cycleway crosses the Athletic Complex and King Street
+  // Residence forecourts. Keep the rider on the higher of the two slabs.
+  const junction = kingUniversityLevel(x, z);
+  const campus = laurierLevel(x, z, height);
+  const laurier = junction === undefined || campus === undefined
+    ? campus ?? junction
+    : Math.max(junction, campus);
+  if (laurier !== undefined) return laurier;
   const king = kingGrade(x, z, height);
   if (king !== undefined) return king;
   const uptown = uptownLevel(x, z, height);
@@ -981,7 +1042,7 @@ export function groundY(x, z, height = 0) {
     const floor =
       residenceLevel(x, z) ??
       societyLevel(x, z) ??
-      iconLevel(x, z) ??
+      iconLevel(x, z, height) ??
       wcriLevel(x, z);
     if (floor !== undefined) return floor;
   }

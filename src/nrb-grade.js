@@ -113,6 +113,76 @@ const strips = [
   ],
 ];
 export const nrbCuts = strips.map((r) => r.map((p) => point(...p)));
+
+// The campus and residence surveys cross the boundary at different stations.
+// Share those edge vertices before conversion to float32 opens hairline seams.
+export function joinResidenceGrass(b, grass) {
+  const edges = nrbCuts.flatMap((ring) =>
+    ring.map(([x, z], i) => {
+      const [u, v] = ring[(i + 1) % ring.length];
+      return { x, z, dx: u - x, dz: v - z, stations: new Map() };
+    }),
+  );
+  const batches = [];
+  for (const batch of b.faces.values()) {
+    if (batch.m !== grass) continue;
+    const { pos } = batch,
+      marks = new Map();
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = pos[i],
+        z = pos[i + 2];
+      if (x < 360 || x > 480 || z < 270 || z > 379) continue;
+      for (const edge of edges) {
+        const { dx, dz, stations } = edge;
+        const u = x - edge.x,
+          v = z - edge.z;
+        if (Math.abs(u * dz - v * dx) > 1e-6) continue;
+        const t = Math.round((1e8 * (dx * u + dz * v)) / (dx * dx + dz * dz));
+        if (t < 0 || t > 1e8) continue;
+        stations.set(t, [x, z]);
+        const list = marks.get(i / 3) ?? [];
+        list.push({ edge, t });
+        marks.set(i / 3, list);
+      }
+    }
+    if (marks.size) batches.push({ batch, marks });
+  }
+  for (const edge of edges) edge.order = [...edge.stations.keys()].sort((a, c) => a - c);
+  for (const {
+    batch: { pos, uv, idx },
+    marks,
+  } of batches) {
+    for (let i = 0; i < idx.length; i += 3) {
+      sides: for (let j = 0; j < 3; j++) {
+        const a = idx[i + j],
+          c = idx[i + ((j + 1) % 3)];
+        if (!marks.has(a) || !marks.has(c)) continue;
+        for (const { edge, t } of marks.get(a)) {
+          const end = marks.get(c).find((m) => m.edge === edge);
+          if (!end) continue;
+          const step = Math.sign(end.t - t);
+          let k = edge.order.indexOf(t) + step;
+          if (!step || edge.order[k] === end.t) continue;
+          let last = a;
+          const third = idx[i + ((j + 2) % 3)];
+          for (; edge.order[k] !== end.t; k += step) {
+            const p = edge.order[k],
+              f = (p - t) / (end.t - t);
+            const [x, z] = edge.stations.get(p);
+            const v = pos.length / 3;
+            pos.push(x, (1 - f) * pos[3 * a + 1] + f * pos[3 * c + 1], z);
+            for (let l = 0; l < 2; l++) uv.push((1 - f) * uv[2 * a + l] + f * uv[2 * c + l]);
+            idx.push(last, v, third);
+            last = v;
+          }
+          idx[i + j] = last;
+          break sides;
+        }
+      }
+    }
+  }
+}
+
 const xs = [
   0, 3, 6.5, 10.4, 14.5, 20.5, 27.5, 33.5, 39.5, 45.5, 49.93, 57.87, 64.208,
   68.5, 76.87, 83.75, 90.5, 97.46, 103.05, 105.81, 108.5,

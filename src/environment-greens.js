@@ -166,7 +166,7 @@ function picnic(b, x, z, a) {
         d,
         point,
       );
-      board(u, 0.718, 0.093, 0.669, 0.345, 0.085, 0xa67548, d, point);
+      board(u, 0.718, 0.103, 0.669, 0.345, 0.085, 0xa67548, d, point);
       board(u, 0.437, 0.101, 0.111, 0.514, 0.407, gold, d, point);
       board(u, 0.972, 0.029, 0.034, 0.391, 0.017, dark, d, point);
     }

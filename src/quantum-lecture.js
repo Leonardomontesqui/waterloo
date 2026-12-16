@@ -140,7 +140,7 @@ function frontWall(b, r) {
   }
   b.box(mid, y + 3.402, -28.031, 8.782, 0.181, 0.233, white);
   b.box(mid, y + 3.298, -27.949, 8.716, 0.063, 0.046, black);
-  b.box(mid, y + 3.058, -27.938, 8.637, 0.423, 0.024, white);
+  b.box(mid, y + 3.058, -27.942, 8.637, 0.423, 0.024, white);
   b.box(mid, y + 2.838, -27.939, 8.694, 0.039, 0.051, black);
   for (const dx of [-8.198, -5.176, -2.017, 1.238, 4.471, 7.875]) {
     const x = mid + dx;
@@ -292,7 +292,15 @@ export function seminar(b) {
         0x44474a,
       );
       floor(x + 0.038, a, x + depth, c, y + 0.004);
-      b.box(x + 0.021, y + 0.001, (a + c) * 0.5, 0.043, 0.013, c - a, 0xc4c3bd);
+      b.box(
+        x + 0.021,
+        y + 0.001,
+        (a + c) * 0.5,
+        0.043,
+        0.013,
+        c - a - 0.012,
+        0xc4c3bd,
+      );
     }
   }
   for (const [a, c, n] of [

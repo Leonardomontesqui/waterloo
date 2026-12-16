@@ -6,7 +6,7 @@ export function kingTile(key, data) {
   if (key === "2_4")
     return trimTile(key, data, {
       buildings: [
-        [1212.2, 1697.5], // 150 King
+        [1212.2, 1697.5], // 136 King
         [1099.7, 1725], // First United and the parish hall
         [1079.2, 1761.4], // 20 William
       ],
@@ -23,9 +23,21 @@ export function kingTile(key, data) {
   if (key === "2_3") return trimTile(key, data, { roads: [[1196.5, 1430.4]] });
   if (key === "3_4")
     return trimTile(key, data, {
-      areas: [[1211.1, 1695.1]], // parking behind 150
+      areas: [
+        [1211.1, 1695.1], // parking behind 136
+        [1372.7, 1600], // City Hall gardens and William verge
+        [1357.8, 1600],
+        [1366.1, 1605.9],
+        [1370, 1612.6],
+        [1347.5, 1649.2],
+      ],
+      roads: [
+        [1310.6, 1648.2], // Regina corner
+        [1348, 1654.2],
+      ],
       buildings: [
         [1255.2, 1607.7], // Sweet and Savoury and Words Worth
+        [1358.6, 1582.4], // Waterloo City Centre
         [1242.8, 1616], // 100 King
         [1240.1, 1626], // Arthur Murray
         [1240.7, 1640.3], // 108–112 King
@@ -37,7 +49,12 @@ export function kingTile(key, data) {
     });
   if (key !== "3_3") return data;
   return trimTile(key, data, {
-    areas: [[1200, 1431.5]], // north parking lot behind 3 and 15 King
+    areas: [
+      [1200, 1431.5], // north parking lot behind 3 and 15 King
+      [1382.6, 1600], // City Hall gardens
+      [1359.6, 1594],
+      [1362.4, 1583.7],
+    ],
     buildings: [
       [1263.7, 1366.4], // former Molsons Bank
       [1221.9, 1397.7], // TD and 15 King
@@ -58,6 +75,12 @@ export function kingTile(key, data) {
       [1269.5, 1549.8], // 80 King
       [1259.9, 1596.7], // The Works
     ],
-    roads: [[1325.7, 1556.6]], // Willis Way east of King
+    roads: [
+      [1325.7, 1556.6], // Willis Way east of King
+      [1377.4, 1587.4], // City Hall entrance and raised crossing
+      [1360.9, 1578.7],
+      [1332.1, 1566.3],
+      [1333.6, 1560.8],
+    ],
   });
 }

@@ -1,5 +1,5 @@
 // The plan follows King Street, with the second axis pointing into
-// Waterloo Town Square. All dimensions are in metres. See docs/uptown.md.
+// Waterloo Town Square. All dimensions are in metres.
 // prettier-ignore
 export const site = [
   [122.2172,101.9142],[123.3029,104.1811],[124.9746,105.8883],[126.7303,106.7902],

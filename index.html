@@ -36,6 +36,12 @@
     ></canvas>
     <div id="hud">
       <div id="tools">
+        <button hidden id="rideCamera" aria-label="Outside view" aria-keyshortcuts="C" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 7h4l2-3h6l2 3h4v13H3Z" />
+            <circle cx="12" cy="13" r="4" />
+          </svg>
+        </button>
         <button id="sound" aria-label="Sound">
           <svg viewBox="0 0 24 24">
             <path d="M11 4 5 9H2v6h3l6 5Z" />
@@ -53,6 +59,7 @@
         </button>
         <span id="cash">$25.00</span>
       </div>
+      <button hidden id="save">Sign in to save</button>
       <button hidden id="party" aria-label="Room"></button>
       <div id="help" hidden></div>
       <h1 id="location"></h1>
@@ -79,6 +86,7 @@
       <button id="jump">Jump</button>
       <button id="crouch">Crouch</button>
       <button id="jet" aria-pressed="false">Jet</button>
+      <button id="items">Items</button>
       <button id="use" aria-label="Wave">Wave</button>
       <output id="speed" hidden></output>
       <button id="run">Run</button>
@@ -94,7 +102,7 @@
           />
         </form>
       </div>
-      <div id="ride-action" hidden>Press <kbd>F</kbd></div>
+      <div id="ride-action" hidden>Press <kbd>F</kbd><span></span></div>
       <div id="target" hidden></div>
       <a
         id="credit"
@@ -109,10 +117,41 @@
     </div>
     <dialog id="panel"></dialog>
     <section id="loading">
-      <h2>University of Waterloo</h2>
+      <img alt="" sizes="max(100vw, 177.78vh)" fetchpriority="high" />
+      <img alt="" sizes="max(100vw, 177.78vh)" class="out" />
+      <p>Loading</p>
       <div id="progress"></div>
-      <p>Loading campus</p>
     </section>
+    <script>
+      (() => {
+        const names = ["dc", "library", "e7", "sch", "e5", "cph", "qnc", "station", "laurier"];
+        for (let i = names.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [names[i], names[j]] = [names[j], names[i]];
+        }
+        const box = document.getElementById("loading");
+        const [front, back] = box.querySelectorAll("img");
+        const show = (image, name) =>
+          (image.srcset = `/loading/${name}-small.webp 1280w, /loading/${name}.webp 2560w`);
+        let shown = front,
+          next = back,
+          turn = 1;
+        show(front, names[0]);
+        const timer = setInterval(() => {
+          if (!box.isConnected) return clearInterval(timer);
+          const image = next;
+          image.onload = () => {
+            image.style.animation = "none";
+            image.offsetWidth;
+            image.style.animation = "";
+            image.classList.remove("out");
+            shown.classList.add("out");
+            [shown, next] = [image, shown];
+          };
+          show(image, names[turn++ % names.length]);
+        }, 5000);
+      })();
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

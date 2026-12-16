@@ -1,10 +1,10 @@
 import { parkPoint } from "./ion-park.js";
-import { lakeCrossings, lakeRailY } from "./park-rail.js";
+import { lakeCrossings, lakeRailY, waterSpan } from "./park-rail.js";
 import { parkGrade } from "./park-grade.js";
 
 // From the last posts at Laurier–Waterloo Park to the two inlet paths.
 // The splayed flanks over the water are part of ParkSpans.
-export const waterSpan = [1016.43, 1045];
+export { waterSpan };
 
 export function parkFences(b, lines, mesh) {
   const steel = 0x272c2e;

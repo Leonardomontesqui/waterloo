@@ -10,6 +10,7 @@ import { limeMotion } from "./lime-rider.js";
 import { gestureTiming } from "./gesture-timing.js";
 import { Player, clamp, damp, delta, groundY } from "./motion.js";
 import { smoothstep } from "./ease.js";
+import { holding } from "./session.js";
 
 // The mixer only writes tracks that changed since its previous sample. Restore
 // its last output before sampling, never the bind pose. Only the additive
@@ -223,6 +224,7 @@ export const moveLength = {
   dash: 1.1,
   knockback: 0.83,
   get_up: 1.53,
+  carry: 2,
 };
 const t = gestureTiming;
 const upperBody = [
@@ -234,6 +236,7 @@ const upperBody = [
   "dash",
   "hit_head",
   "hit_chest",
+  "carry",
 ];
 const quick = new Set(upperBody.slice(1).flatMap((n) => [n, n + "_upper"]));
 const legs = /^(hips|thigh|calf|foot|toe)_?/;
@@ -351,7 +354,11 @@ export function studentPose(
     landDepth = 0,
     guardTime = 0,
     guard = 0,
-    crouch = 0;
+    crouch = 0,
+    sawTime = 0,
+    bite = 0,
+    bars = null,
+    grip = 0;
   function cue(name, time, weight) {
     if (weight > 0.001) want.set(name, { time, weight });
   }
@@ -412,6 +419,8 @@ export function studentPose(
       gesture(name, remap(keys, time), amount);
     }
     gesture("guard", 0.87, guard * (1 - amount));
+    if (holding(p))
+      cue("carry_upper", ((p.stride ?? 0) % 1) * moveLength.carry, 1 - amount);
   }
   // Whole-body clips share one unit of weight with locomotion. An upper
   // layer is weighted against that unit so it owns its share of the torso.
@@ -569,6 +578,16 @@ export function studentPose(
       if (p.tap) contacts.tap(p);
       if (p.serve) contacts.serve(p.serve);
     }
+    if (holding(p)) {
+      sawTime += dt;
+      bite = damp(bite, p.sawing ? 1 : 0, 7, dt);
+      p.saw ??= { position: new Vector3(), quaternion: new Quaternion() };
+      contacts.saw(p.saw, bite, sawTime, knocked);
+    } else bite = 0;
+    if (p.bars) bars = p.bars;
+    grip = damp(grip, p.bars ? 1 : 0, 12, dt);
+    if (bars && grip > 0.01)
+      contacts.bars(bars.points, grip, p.bars ? bars.effort : 0);
     if (p.reach)
       contacts.hold(p.reach.side, p.reach.point, p.reach.w, 0.7, p.reach.prop);
     updateBounds?.(bones);

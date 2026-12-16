@@ -1,6 +1,7 @@
 // Exercise the same form as a first-time player, including on deployed builds.
 export async function startGame(page, name = "Alex") {
   await page.locator("#loading").waitFor({ state: "detached", timeout: 55000 });
+  await page.locator("#home button").click();
   await page.locator("#player-name").fill(name);
   await page.getByRole("button", { name: "Play", exact: true }).click();
   await page.locator("#start").waitFor({ state: "detached" });

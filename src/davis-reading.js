@@ -178,7 +178,7 @@ function laneTables(b, actions) {
       w = sides ? 0.756 : 1.455;
     b.box(x, 0.79, z, w, 0.046, 2.057, 0xdac7a8);
     b.box(x, 1.044, z, 0.036, 0.49, 2.027, 0x607283);
-    b.box(x, 0.976, z, w, 0.358, 0.041, 0x607283);
+    b.box(x, 0.984, z, w, 0.342, 0.041, 0x607283);
     for (const s of [-1, 1]) {
       b.box(x, 0.414, z + s * 0.932, w - 0.189, 0.731, 0.048, 0x9c9a92);
       if (!sides || s === sides)

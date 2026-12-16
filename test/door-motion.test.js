@@ -105,7 +105,7 @@ for (const d of openings.filter((d) => d.kind === "slide")) {
     });
     assert.equal(doors.nearby(at(1)), undefined);
     advance(2, at(4.8, 5));
-    advance(2, { ...at(0), y: 4.23 });
+    advance(2, { ...at(0), y: d.y + 4.23 });
     assert.equal(writes(), 0);
     advance(1, at(5, -5.1));
     for (const [leaf, side] of leaves) {

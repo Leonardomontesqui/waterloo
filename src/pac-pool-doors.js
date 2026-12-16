@@ -20,6 +20,8 @@ export function poolEntrance(pivot, d) {
     colour,
     high,
     crown: 2.19,
+    headDepth: 0.141,
+    sillRecess: 0.004,
     glass: textures.insideGlass,
   });
   pivot.add(frame.finish());

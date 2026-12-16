@@ -1,8 +1,14 @@
 import { driveTrees, driveWest } from "./seagram-west.js";
 import * as T from "three";
 import { parkTrees } from "./park-trees.js";
+import { trailApproaches } from "./park-trails.js";
 import { planWalls } from "./plan-walk.js";
 import { parkWalls } from "./park-walls.js";
+import { schoolhouse } from "./park-schoolhouse.js";
+import { perimeterActions } from "./perimeter-floor.js";
+import { outlets } from "./directory.js";
+import { potteryWorkshop } from "./park-workshop.js";
+import { parkBallast } from "./park-rail.js";
 import { silverFountains } from "./park-finish.js";
 import {
   boardwalks,
@@ -20,12 +26,18 @@ import {
 const surfaces = {
   grass: ["grass", 1, 1, 1],
   garden: ["humus", 1.23, 1, 0.82],
+  earth: ["humus", 1.45, 1.55, 2.3],
   field: ["grass", 0.72, 0.92, 0.88],
   court: ["pebbled", 1.085, 1.953, 1.923],
   street: ["road", 0.86, 0.86, 0.87],
   road: ["road", 1, 1, 1],
   lot: ["road", 1.23, 1.2, 1.13],
   trail: ["road", 1.46, 1.49, 1.53],
+  stonedust: ["road", 2.87, 2.73, 2.53],
+  stripe: ["road", 6.8, 4.25, 0.96],
+  paint: ["road", 4.7, 4.8, 5.1],
+  access: ["road", 0.23, 1.23, 3.1],
+  timber: ["wood", 0.94, 1.03, 1.17],
   path: ["path", 1.37, 1.31, 1.19],
   walk: ["path", 1, 1, 1],
   gravel: ["ballast", 2.33, 2.02, 1.66],
@@ -75,8 +87,13 @@ function drawTerrain(b, t) {
           batch.seen.set(label, n);
           const [u, v, y] = points[id];
           batch.p.push(u, y - 0.018, v);
-          const scale = t[type].userData.scale;
-          batch.uv.push(u / scale, v / scale);
+          const scale = kind === "stonedust" ? 0.72 : t[type].userData.scale;
+          if (kind === "timber")
+            batch.uv.push(
+              (0.356 * u + 0.934 * v) / 1.38,
+              (0.934 * u - 0.356 * v) / 2.89,
+            );
+          else batch.uv.push(u / scale, v / scale);
           batch.colour.push(r, g, blue);
         }
         batch.indices.push(n);
@@ -117,7 +134,11 @@ function banks(walls) {
   for (const [i, j] of boundary.values()) {
     const [x, z] = points[i],
       [u, v] = points[j];
-    const n = Math.ceil(Math.hypot(u - x, v - z) / 0.42);
+    // A coarse cut can leave the rounded end of the bank wall on the
+    // gravel. Refine only the shore segments meeting the rail bridge.
+    const rail =
+      parkBallast(x, z) !== undefined || parkBallast(u, v) !== undefined;
+    const n = Math.ceil(Math.hypot(u - x, v - z) / (rail ? 0.08 : 0.42));
     const at = (k) => [x + ((u - x) * k) / n, z + ((v - z) * k) / n];
     let start = 0;
     for (let k = 0; k < n; k++) {
@@ -137,8 +158,12 @@ export function waterlooPark(b, t, data) {
   parkTrees(data);
   driveTrees(data);
   drawTerrain(b, t);
+  trailApproaches(b, t);
   banks(b.walls);
+  perimeterActions(b.actions, outlets.PI[0]);
   planWalls(b.walls, parkWalls);
+  schoolhouse(b);
+  potteryWorkshop(b);
   silverFountains(b.group);
 }
 
@@ -150,6 +175,11 @@ const tones = {
   path: "#667570",
   walk: "#485752",
   trail: "#52645d",
+  stonedust: "#546054",
+  stripe: "#52645d",
+  paint: "#788584",
+  access: "#406178",
+  timber: "#978b73",
   gravel: "#546054",
   sand: "#776d55",
   field: "#2b4838",

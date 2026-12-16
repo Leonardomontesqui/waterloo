@@ -1,4 +1,5 @@
 import { axes, onPlan } from "./plan.js";
+import { cityHallLevel } from "./city-hall.js";
 
 // Street grid in metres. +u runs towards Regina and +v along King to William.
 export const king = axes(1230, 1530, -Math.PI / 12);
@@ -177,8 +178,9 @@ function deck(u, v, y) {
 }
 
 export function kingGrade(x, z, y = 0) {
-  if (x < 1065 || x > 1344 || z < 1341 || z > 1781) return;
+  if (x < 1065 || x > 1412 || z < 1341 || z > 1781) return;
   const [u, v] = king.local(x, z);
+  if (u > 102) return cityHallLevel(u, v);
   if (u < 0) {
     if (v > 189 && onPlan(u, v, parish)) {
       if (onPlan(u, v, churchLot)) return 0.025;
@@ -218,8 +220,10 @@ export function kingGrade(x, z, y = 0) {
 }
 
 export function kingName(x, z, y) {
-  if (x < 1065 || x > 1344 || z < 1341 || z > 1781) return;
+  if (x < 1065 || x > 1412 || z < 1341 || z > 1781) return;
   const [u, v] = king.local(x, z);
+  if (u > 102)
+    return cityHallLevel(u, v) === 0.16 ? "Waterloo City Centre" : undefined;
   if (u < 0) {
     if (v > 189 && onPlan(u, v, parish)) {
       if (onPlan(u, v, churchLot)) return "First United · Parking";

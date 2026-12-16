@@ -70,6 +70,7 @@ const ground = {
   kerb: ["stone", 2.496, 2.482, 2.863, 0.216],
   concrete: ["pebbled", 2.954, 3.112, 3.731, 0.26],
   island: ["pebbled", 2.395, 2.43, 2.965, 0.277],
+  cycleway: ["path", 1.39, 1.39, 1.48, 0.228],
   walk: ["path", 1.64, 1.789, 1.967, 0.451],
   formwork: ["pebbled", 2.46, 2.559, 3.028, 0.375],
   stone: ["pebbled", 2.974, 2.851, 2.871, 0.379],

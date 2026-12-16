@@ -5,36 +5,75 @@ const vertexShader = `
 varying vec2 st;
 void main(){st=uv; gl_Position=vec4(position.xy,0.,1.);}
 `;
-const finish = `
-varying vec2 st;
-uniform sampler2D image,depth;
-uniform vec2 pixel;
-
+const viewSpace = `
+uniform highp sampler2D depth;
 uniform mat4 invProj;
-vec3 viewPoint(vec2 uv) {
- float z=texture2D(depth,uv).r;
+uniform vec2 pixel;
+// Rebuild the point at the centre of the pixel that holds the depth.
+vec3 viewPoint(ivec2 at) {
+ at=clamp(at,ivec2(0),textureSize(depth,0)-1);
+ float z=texelFetch(depth,at,0).r;
+ vec2 uv=(vec2(at)+.5)*pixel;
  // Clip control maps reversed depth directly into zero to one.
  #ifndef USE_REVERSED_DEPTH_BUFFER
   z=z*2.-1.;
  #endif
  vec4 p=invProj*vec4(uv*2.-1.,z,1.);
  return p.xyz/p.w;
+}`;
+// Contact shade at half resolution, with its distance beside it. Each block
+// of four pixels turns the same spiral by a quarter, and the final pass
+// averages the four, so no noise is left and no history is needed.
+const contact = `
+varying vec2 st;
+${viewSpace}
+vec3 slope(vec3 p,ivec2 at,ivec2 d){
+ vec3 a=viewPoint(at+d)-p,b=p-viewPoint(at-d);
+ return abs(a.z)<abs(b.z)?a:b;
 }
-float rand(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
-float visibility(vec3 pos, vec3 n){
+void main(){
+ ivec2 at=ivec2(gl_FragCoord.xy)*2;
+ vec3 pos=viewPoint(at);
+ gl_FragColor=vec4(1.,pos.z,0.,1.);
+ if(pos.z<-130.)return;
+ vec3 n=cross(slope(pos,at,ivec2(1,0)),slope(pos,at,ivec2(0,1)));
+ n*=inversesqrt(max(dot(n,n),1.e-20));
  float radius=clamp(-pos.z*.06,.3,2.6);
- vec2 stepSize=vec2(pixel.x/pixel.y,1.)*radius/(-pos.z*invProj[1][1]*2.);
- float seed=rand(gl_FragCoord.xy)*6.283;
+ float reach=radius/(-pos.z*invProj[1][1]*2.*pixel.y);
+ vec2 cell=mod(floor(gl_FragCoord.xy),2.);
+ float seed=(cell.x+2.*cell.y)*1.5708+.4;
  vec2 delta=vec2(cos(seed),sin(seed));
  float occ=0.;
  for(int i=0;i<12;i++){
   float t=(float(i)+.8)/12.;
-  vec3 q=viewPoint(st+stepSize*delta*t*t)-pos;
+  vec3 q=viewPoint(at+ivec2(round(reach*delta*t*t)))-pos;
   float dist=length(q);
   occ+=max(dot(n,q)/(dist+.001)-.085,0.)*(1.-smoothstep(.03,radius,dist));
   delta=mat2(-.73737,.67549,-.67549,-.73737)*delta;
  }
- return 1.-min(.72,occ*.27)*smoothstep(-130.,-6.,pos.z);
+ gl_FragColor.r=1.-min(.72,occ*.27)*smoothstep(-130.,-6.,pos.z);
+}`;
+const finish = `
+varying vec2 st;
+uniform sampler2D image,shade;
+${viewSpace}
+float rand(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+float steps(float z,ivec2 d){
+ ivec2 at=ivec2(gl_FragCoord.xy);
+ return min(abs(viewPoint(at+d).z-z),abs(viewPoint(at-d).z-z));
+}
+float contactShade(float z){
+ ivec2 last=textureSize(shade,0)-1,at=ivec2(gl_FragCoord.xy-1.)/2;
+ // Ground seen at a low angle changes distance fast from row to row.
+ float range=-z*.02+3.*(steps(z,ivec2(1,0))+steps(z,ivec2(0,1)));
+ float sum=0.,total=0.;
+ for(int i=0;i<4;i++){
+  vec2 s=texelFetch(shade,clamp(at+ivec2(i&1,i>>1),ivec2(0),last),0).rg;
+  float w=max(1.e-3,1.-abs(s.g-z)/range);
+  sum+=s.r*w;
+  total+=w;
+ }
+ return sum/total;
 }
 uniform sampler2D glow;
 uniform float bloom,time;
@@ -45,11 +84,9 @@ vec3 sharpen(vec3 c){
  return clamp(c+(c-(n+s+e+w)*.25)*.42,lo,hi);
 }
 void main(){
- vec3 p=viewPoint(st);
- vec3 n=cross(dFdx(p),dFdy(p));
- n*=inversesqrt(max(dot(n,n),1.e-20));
+ float z=viewPoint(ivec2(gl_FragCoord.xy)).z;
  vec3 rgb=sharpen(texture2D(image,st).rgb);
- if(p.z > -130.)rgb*=visibility(p,n);
+ if(z>-130.)rgb*=contactShade(z);
  rgb+=texture2D(glow,st).rgb*bloom;
  gl_FragColor=vec4(rgb,1.);
  #include <tonemapping_fragment>
@@ -135,6 +172,26 @@ export function film(renderer, camera, mobile) {
   });
   const pixel = new T.Vector2(),
     size = new T.Vector2();
+  const shade = new T.WebGLRenderTarget(1, 1, {
+    type: T.HalfFloatType,
+    format: T.RGFormat,
+    minFilter: T.NearestFilter,
+    magFilter: T.NearestFilter,
+    depthBuffer: false,
+  });
+  const occlusion = new FullScreenQuad(
+    new T.ShaderMaterial({
+      vertexShader,
+      fragmentShader: contact,
+      depthWrite: false,
+      depthTest: false,
+      uniforms: {
+        pixel: { value: pixel },
+        depth: { value: hdr.depthTexture },
+        invProj: { value: camera.projectionMatrixInverse },
+      },
+    }),
+  );
   const composite = new FullScreenQuad(
     new T.ShaderMaterial({
       vertexShader,
@@ -144,6 +201,7 @@ export function film(renderer, camera, mobile) {
       uniforms: {
         pixel: { value: pixel },
         image: { value: hdr.texture },
+        shade: { value: shade.texture },
         depth: { value: hdr.depthTexture },
         invProj: { value: camera.projectionMatrixInverse },
       },
@@ -189,6 +247,7 @@ export function film(renderer, camera, mobile) {
     if (size.x !== hdr.width || size.y !== hdr.height) {
       hdr.setSize(size.x, size.y);
       pixel.set(1 / size.x, 1 / size.y);
+      shade.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));
       chain.forEach((target, i) =>
         target.setSize(
           Math.max(1, size.x >> (i + 1)),
@@ -201,6 +260,8 @@ export function film(renderer, camera, mobile) {
     draw(first, hdr, chain[0]);
     for (let i = 1; i < chain.length; i++) draw(shrink, chain[i - 1], chain[i]);
     for (let i = chain.length - 1; i > 0; i--) draw(grow, chain[i], chain[i - 1]);
+    renderer.setRenderTarget(shade);
+    occlusion.render(renderer);
     uniforms.time.value = (performance.now() / 1000) % 1000;
     renderer.setRenderTarget(null);
     composite.render(renderer);

@@ -1,3 +1,5 @@
+import { installAmenities } from "./icon-amenities.js";
+import { installLobbies } from "./icon-lobby.js";
 import { textures as t } from "./build";
 import { drape } from "./paving";
 import { phillipX } from "./phillip-grade.js";
@@ -41,23 +43,6 @@ function tenants(b) {
       },
       256,
     );
-  for (const u of [-57.283, 56.073]) {
-    sign(
-      u,
-      1.923,
-      15.364,
-      2.771,
-      0.839,
-      0,
-      360,
-      109,
-      (g) => {
-        relief(g);
-        word(g, "I C O N", 180, 54, 92, 314, pale);
-      },
-      256,
-    );
-  }
   fascia(-39.769, 27.611, 6.593, (g) => {
     tile(g, 700, 100, "#dedbd4");
     g.lineCap = "round";
@@ -468,6 +453,8 @@ export function icon(b, data) {
     [612.259, -269.927, 0, 0.346, 2.05, 4.734],
   );
   iconWalls(b.walls);
+  b.icon = installLobbies(b);
+  b.icon.amenities = installAmenities(b);
   walks(b);
   parking(b);
   tenants(b);

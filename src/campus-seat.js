@@ -1,7 +1,20 @@
+import { kingDupontWestSeatNear } from "./king-dupont-west-grade.js";
+import { kingWilliamSeatNear } from "./king-william-fronts-seats.js";
+import { rtStationSeat } from "./rt-station-site.js";
+import { rtCommunitySeat } from "./rt-community-city.js";
+import { harperSeat } from "./harper-site.js";
+import { lazSeatNear } from "./lazaridis-seats.js";
+import { cigiSeatNear } from "./cigi-seats.js";
+import { conestogaSeat } from "./conestoga-actions.js";
 import { cifSeatNear } from "./cif-floor.js";
 import { uwpCourtSeat } from "./uwp-court-floor.js";
 import { optSeatNear } from "./opt-floor.js";
 import { brhSeatNear } from "./brh-floor.js";
+import { schoolSeatNear } from "./park-schoolhouse.js";
+import { cityHallSeatNear } from "./city-hall-court.js";
+import { gallerySeatNear } from "./clay-glass-floor.js";
+import { workshopSeatNear } from "./park-workshop.js";
+import { picnicSeatNear } from "./park-picnic.js";
 import { ec2SeatNear } from "./ec2-floor.js";
 import { ec4SeatNear } from "./ec4-floor.js";
 import { towerSeatNear } from "./uwp-floor.js";
@@ -13,7 +26,10 @@ import { ev1SeatNear } from "./ev1-floor.js";
 import { ev2SeatNear } from "./ev2-floor.js";
 import { ev3SeatNear } from "./environment-three-floor.js";
 import { environmentSeatNear } from "./environment-seats.js";
+import { westParkSeat } from "./park-west-seats.js";
+import { perimeterSeatNear } from "./perimeter-floor.js";
 import { gardenSeatNear } from "./rock-seats.js";
+import { marslandSeatNear } from "./marsland.js";
 import { pavilionSeatNear } from "./gathering.js";
 import { couttsSeatNear } from "./coutts-floor.js";
 import { m3SeatNear } from "./math-three-seats.js";
@@ -21,8 +37,25 @@ import { pasSeatNear } from "./pas-seats.js";
 import { modernSeatNear } from "./modern-seats.js";
 import { needlesSeatNear } from "./needles-seats.js";
 import { e2SeatNear } from "./e2-floor.js";
+import { quadSeatNear } from "./laurier-quad-seats.js";
+import { northlandSeatNear } from "./northland-seats.js";
+import { farmersMarketSeat } from "./farmers-market-seats.js";
+import { marketSeatNear } from "./grt-market-seats.js";
+import { allenSeatNear } from "./allen-station-seats.js";
+import { kingWestSeatNear } from "./king-west-seats.js";
+import { hospitalSeatNear } from "./hospital-station-seats.js";
 import { e3SeatNear } from "./e3-floor.js";
+import { lakeSeatNear } from "./silver-lake-seats.js";
+import { researchSeatNear } from "./ion-research.js";
+import { conestogaSeatNear } from "./conestoga-station.js";
+import { northfieldSeatNear } from "./ion-northfield.js";
+import { boardwalkSeatNear } from "./boardwalk-seats.js";
+import { boardwalkShelterSeatNear } from "./boardwalk-shelter-seats.js";
+import { boardwalkPlazaSeat } from "./boardwalk-plaza-plan.js";
+import { frederickSeatNear } from "./frederick-floor.js";
+import { centralSeatNear } from "./grt-central-floor.js";
 import { southBench } from "./south-benches.js";
+import { kingUptownSeatNear } from "./king-uptown-seats.js";
 import { ercSeatNear } from "./erc-floor.js";
 import { nrbSeatNear } from "./nrb-floor.js";
 import { gradSeatNear } from "./grad-floor.js";
@@ -61,11 +94,22 @@ export function seatNear(p) {
   )
     return;
   return (
+    lazSeatNear(p.x, p.z, p.y) ??
+    conestogaSeat(p.x, p.z, p.y) ??
     pavilionSeatNear(p.x, p.z, p.y) ??
+    perimeterSeatNear(p.x, p.z, p.y) ??
     gardenSeatNear(p.x, p.z, p.y) ??
+    marslandSeatNear(p.x, p.z, p.y) ??
+    westParkSeat(p.x, p.z, p.y) ??
     arenaSeatNear(p.x, p.z, p.y) ??
+    cigiSeatNear(p.x, p.z, p.y) ??
     cifSeatNear(p.x, p.z, p.y) ??
     brhSeatNear(p.x, p.z, p.y) ??
+    schoolSeatNear(p.x, p.z, p.y) ??
+    cityHallSeatNear(p.x, p.z, p.y) ??
+    gallerySeatNear(p.x, p.z, p.y) ??
+    workshopSeatNear(p.x, p.z, p.y) ??
+    picnicSeatNear(p.x, p.z, p.y) ??
     optSeatNear(p.x, p.z, p.y) ??
     poolSeatNear(p.x, p.z, p.y) ??
     scienceSeatNear(p.x, p.z, p.y) ??
@@ -103,16 +147,37 @@ export function seatNear(p) {
     environmentSeatNear(p.x, p.z, p.y) ??
     tcSeatNear(p.x, p.z, p.y) ??
     schSeatNear(p.x, p.z, p.y) ??
+    lakeSeatNear(p.x, p.z, p.y) ??
+    researchSeatNear(p.x, p.z, p.y) ??
+    conestogaSeatNear(p.x, p.z, p.y) ??
+    northfieldSeatNear(p.x, p.z, p.y) ??
+    boardwalkSeatNear(p.x, p.z, p.y) ??
+    boardwalkShelterSeatNear(p.x, p.z, p.y) ??
+    boardwalkPlazaSeat(p.x, p.z, p.y) ??
+    harperSeat(p.x, p.z, p.y) ??
+    rtCommunitySeat(p.x, p.z, p.y) ??
+    rtStationSeat(p.x, p.z, p.y) ??
+    frederickSeatNear(p.x, p.z, p.y) ??
+    centralSeatNear(p.x, p.z, p.y) ??
     southBench(p.x,p.z,p.y) ??
+    kingDupontWestSeatNear(p.x, p.z, p.y) ??
+    kingUptownSeatNear(p.x, p.z, p.y) ??
+    kingWilliamSeatNear(p.x, p.z, p.y) ??
     physicsSeatNear(p.x, p.z, p.y) ??
-    e2SeatNear(p.x, p.z, p.y)
+    e2SeatNear(p.x, p.z, p.y) ??
+    northlandSeatNear(p.x, p.z, p.y) ??
+    farmersMarketSeat(p.x, p.z, p.y) ??
+    marketSeatNear(p.x, p.z, p.y) ??
+    allenSeatNear(p.x, p.z, p.y) ??
+    hospitalSeatNear(p.x, p.z, p.y) ??
+    kingWestSeatNear(p.x, p.z, p.y) ??
+    quadSeatNear(p.x, p.z, p.y)
   );
 }
 
 // Rotate in the aisle first, then lower the hips onto the cushion. Reverse
 // from the current phase on a second press, even partway through sitting.
-export function takeSeat(p) {
-  const target = seatNear(p);
+export function takeSeat(p, target = seatNear(p)) {
   if (!target) return;
   p.seated = {
     kind: "campus",

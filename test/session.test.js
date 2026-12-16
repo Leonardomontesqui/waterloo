@@ -93,6 +93,8 @@ test("a doorway event is transient and requires an on-foot world pose", () => {
   const state = snapshot(p, "world");
   const request = ["open", "37690/-75289/2520/0"];
   assert.ok(validDoorRequest(request, state));
+  assert.ok(validDoorRequest(["open", "1240152/151539/80/1"], state));
+  assert.ok(validDoorRequest(["open", "-1200000/1450123/160/0"], state));
   assert.equal(validSnapshot(request), false);
   for (const invalid of [
     [],
@@ -101,6 +103,8 @@ test("a doorway event is transient and requires an on-foot world pose", () => {
     ["open", "../../"],
     [...request, 3],
     ["open", "0/0/0/-1"],
+    ["open", "12345678/0/0/0"],
+    ["open", "0/12345678/0/0"],
   ])
     assert.equal(validDoorRequest(invalid, state), false);
   assert.equal(validDoorRequest(request, null), false);

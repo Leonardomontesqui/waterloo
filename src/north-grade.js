@@ -2,7 +2,6 @@ import { ridgeX, ridge } from "./north-ridge.js";
 import { clubLandingY } from "./north-boarding.js";
 // Relative to the local landing at Federation Hall. Along the road the
 // LiDAR datum tapers to the one used by the Health Expansion at Lot M.
-// See docs/north-ring.md for the measured stations and offsets.
 export const northX = [
   -169.52,
   -157.4,

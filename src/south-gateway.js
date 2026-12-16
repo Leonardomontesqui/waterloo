@@ -178,7 +178,8 @@ function flagCloth(g, w, h) {
   university(g, false);
 }
 
-export function campusFlags(b, name, flagpoles) {
+let flagSheet;
+export function campusFlags(b, name, flagpoles, map) {
   const positions = [],
     uv = [],
     gust = [],
@@ -220,7 +221,7 @@ export function campusFlags(b, name, flagpoles) {
   geometry.computeBoundingSphere();
   geometry.boundingSphere.radius += 0.62;
   const material = new MeshStandardMaterial({
-    map: canvas(512, 768, flagCloth),
+    map: map ?? (flagSheet ??= canvas(512, 768, flagCloth)),
     side: DoubleSide,
     roughness: 0.819,
   });

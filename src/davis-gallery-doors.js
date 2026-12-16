@@ -206,13 +206,42 @@ function clubDoor(pivot, d) {
   pivot.add(b.finish());
   return hingedLeaves(pivot, d, d, (side, w) => {
     const leaf = new Build(Infinity);
-    leaf.box(w / 2, 1.056, 0, w, 2.088, 0.057, 0x142437, 0, 0, 0, t.painted);
+    const from = (u) => -side * u;
+    leaf.box(
+      from(w / 2),
+      1.056,
+      0,
+      w,
+      2.088,
+      0.057,
+      0x142437,
+      0,
+      0,
+      0,
+      t.painted,
+    );
     for (const sign of [-1, 1]) {
-      leaf.box(w - 0.093, 1.039, sign * 0.037, 0.058, 0.177, 0.021, alloy);
-      leaf.box(w - 0.14, 0.963, sign * 0.071, 0.154, 0.024, 0.034, alloy);
-      leaf.box(w - 0.093, 1.196, sign * 0.041, 0.047, 0.047, 0.027, alloy);
+      leaf.box(
+        from(w - 0.093),
+        1.039,
+        sign * 0.037,
+        0.058,
+        0.177,
+        0.021,
+        alloy,
+      );
+      leaf.box(from(w - 0.14), 0.963, sign * 0.071, 0.154, 0.024, 0.034, alloy);
+      leaf.box(
+        from(w - 0.093),
+        1.196,
+        sign * 0.041,
+        0.047,
+        0.047,
+        0.027,
+        alloy,
+      );
     }
-    leaf.box(w - 0.093, 1.069, 0.05, 0.04, 0.08, 0.006, 0x202322);
+    leaf.box(from(w - 0.093), 1.069, 0.05, 0.04, 0.08, 0.006, 0x202322);
     return leaf.finish();
   });
 }
@@ -265,13 +294,15 @@ export function galleryDoors(pivot, d) {
     );
   }
   if (hall) {
-    const excess = (d.width - d.clear) / 2;
+    const jamb = 0.069,
+      end = 0.033;
+    const opening = (d.width - d.clear) / 2 - jamb - end;
     for (const s of [-1, 1])
       frame.box(
-        (s * (d.width - excess)) / 2,
+        s * ((d.width - opening) / 2 - end),
         1.011,
         0,
-        excess,
+        opening,
         0.055,
         0.087,
         ivory,

@@ -145,4 +145,5 @@ export function overhead(b, lines) {
       }
     }
   }
+  return masts[0].map(({ p }) => p);
 }

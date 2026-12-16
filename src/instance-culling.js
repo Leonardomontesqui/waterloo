@@ -6,6 +6,45 @@ import {
   Matrix4,
 } from "three";
 
+function readPlanes(view, out) {
+  const planes = view.planes;
+  let same = true;
+  for (let k = 0; k < 6; k++) {
+    const { normal, constant } = planes[k],
+      j = k * 4;
+    if (
+      out[j] !== normal.x ||
+      out[j + 1] !== normal.y ||
+      out[j + 2] !== normal.z ||
+      out[j + 3] !== constant
+    ) {
+      out[j] = normal.x;
+      out[j + 1] = normal.y;
+      out[j + 2] = normal.z;
+      out[j + 3] = constant;
+      same = false;
+    }
+  }
+  return same;
+}
+
+function boxInside(p, b, o) {
+  for (let j = 0; j < 24; j += 4) {
+    const nx = p[j],
+      ny = p[j + 1],
+      nz = p[j + 2];
+    if (
+      nx * (nx > 0 ? b[o + 3] : b[o]) +
+        ny * (ny > 0 ? b[o + 4] : b[o + 1]) +
+        nz * (nz > 0 ? b[o + 5] : b[o + 2]) +
+        p[j + 3] <
+      0
+    )
+      return false;
+  }
+  return true;
+}
+
 // Keep the original layout for route checks and lighting bakes.
 // The camera and directional light each draw their own visible instances.
 // An instance outside the view can still cast a shadow into it.
@@ -21,7 +60,8 @@ export function cullInstances(source) {
     matrix = new Matrix4();
   const box = new Box3();
   const broad = new Box3();
-  let boxes;
+  let boxes,
+    layout = 0;
   function update() {
     if (boxes && basis.equals(source.matrixWorld)) return;
     boxes ??= new Float32Array(n * 6);
@@ -34,6 +74,7 @@ export function cullInstances(source) {
       box.max.toArray(boxes, 6 * i + 3);
       broad.union(box);
     }
+    layout++;
   }
   function pass(sun) {
     const o = new InstancedMesh(local, source.material, 0);
@@ -44,11 +85,18 @@ export function cullInstances(source) {
     o.layers.set(sun ? 1 : 2);
     o.userData.drawOnly = true;
     o.raycast = () => {};
-    let previous;
+    let previous,
+      culled = -1;
+    const planes = new Float64Array(24).fill(NaN);
     o.intersectsFrustum = function (view) {
       if (!view.intersectsObject(this)) return false;
       update();
       if (!view.intersectsBox(broad)) return false;
+      if (readPlanes(view, planes) && culled === layout) {
+        this.geometry = source.geometry;
+        return this.count > 0;
+      }
+      culled = layout;
       // Keep unloaded rooms free of duplicate transform buffers.
       if (!previous) {
         this.instanceMatrix = new InstancedBufferAttribute(
@@ -65,16 +113,14 @@ export function cullInstances(source) {
       let count = 0,
         first = n,
         last = -1;
+      const m = this.instanceMatrix.array,
+        c = this.instanceColor?.array;
       for (let i = 0; i < n; i++) {
-        box.min.fromArray(boxes, i * 6);
-        box.max.fromArray(boxes, i * 6 + 3);
-        if (!view.intersectsBox(box)) continue;
+        if (!boxInside(planes, boxes, i * 6)) continue;
         if (previous[count] !== i) {
           previous[count] = i;
           first = Math.min(first, count);
           last = count;
-          const m = this.instanceMatrix.array,
-            c = this.instanceColor?.array;
           for (let j = 0; j < 16; j++)
             m[count * 16 + j] = positions[i * 16 + j];
           if (c)

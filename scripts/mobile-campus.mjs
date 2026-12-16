@@ -9,7 +9,12 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { sunlight, outside } from "./exposed.mjs";
 import { models, baseOf } from "../src/model-list.js";
 import { paint } from "../src/distance-colours.js";
-import { packDistance, unpackDistance } from "../src/distant-mesh.js";
+import {
+  leafKind,
+  leafKinds,
+  packDistance,
+  unpackDistance,
+} from "../src/distant-mesh.js";
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const glazing = new Set([
   "Plaza storefront",
@@ -86,6 +91,13 @@ function encode(code, scene, hash) {
     solid = [],
     glass = [],
     sun = [];
+  // Keep masked triangles out of the opaque pass and its occlusion bake.
+  // Welding them by position would lose UV seams along crossed cards.
+  const leafPositions = [],
+    leafColours = [],
+    leaves = [],
+    uv = [];
+  let kind = 0;
   const a = new Vector3(),
     b = new Vector3(),
     c = new Vector3(),
@@ -97,6 +109,31 @@ function encode(code, scene, hash) {
     const g = o.geometry,
       pos = g.attributes.position;
     const rgb = tone(code, o.material);
+    const mask = leafKind(code, o.material.name);
+    if (mask) {
+      if (kind && mask !== kind) throw Error(code + " has mixed leaf masks");
+      kind = mask;
+      const tex = g.attributes.uv;
+      const base = leafPositions.length / 3;
+      const tint = mask === leafKinds.bed ? [255, 255, 255] : rgb;
+      for (let i = 0; i < pos.count; i++) {
+        a.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+        leafPositions.push(
+          Math.round((a.x - lower[0]) / scale),
+          Math.round((a.y - lower[1]) / scale),
+          Math.round((a.z - lower[2]) / scale),
+        );
+        leafColours.push(...tint);
+        for (const v of [tex.getX(i), tex.getY(i)]) {
+          if (!(v >= -0.0001 && v <= 1.0001))
+            throw Error(code + " invalid leaf UV");
+          uv.push(Math.round(v * 255));
+        }
+      }
+      for (let i = 0, n = g.index?.count ?? pos.count; i < n; i++)
+        leaves.push(base + (g.index ? g.index.getX(i) : i));
+      return;
+    }
     const group =
       glazing.has(o.material.name) || o.material.transparent ? glass : solid;
     const casts = group === solid && !diffusers.has(o.material.name);
@@ -174,8 +211,11 @@ function encode(code, scene, hash) {
     lower,
     upper,
     scale,
-    positions: verts,
-    colours: rgb,
+    positions: verts.concat(leafPositions),
+    colours: rgb.concat(leafColours),
+    kind,
+    leaves,
+    uv,
     sun,
     solid,
     glass,

@@ -10,6 +10,7 @@ import { maxSteer, seatLayout, steeringRotation } from "./car-layout.js";
 import { appearance } from "./appearance.js";
 import { Player } from "./motion.js";
 import { studentPose } from "./pose.js";
+import { busDisplay } from "./bus-display.js";
 
 // Nova LFS HEV, +Z toward the bike rack. Axle centres are asymmetric
 // about the centre of the bus. Keep the lane solver and rig in one frame.
@@ -106,11 +107,12 @@ export function createBus(scene, index = 0, cast) {
   }
   const far = rigid("Range", root);
   far.visible = false;
-  rigid("Body");
+  const body = rigid("Body");
   const glass = rigid("Glass", near, false);
   glass.material.depthWrite = false;
   glass.material.forceSinglePass = true;
-  rigid("Interior", near, false);
+  const interior = rigid("Interior", near, false);
+  const display = busDisplay(body, interior, far);
   rigid(index ? "Spare" : "Roster", near, false);
   const tail = rigid("Stop", near, false);
   tail.material = tail.material.clone();
@@ -177,10 +179,12 @@ export function createBus(scene, index = 0, cast) {
     root,
     update,
     detail,
+    setRoute: display.setRoute,
     width: lfs.width,
     length: lfs.length,
     dispose() {
       root.removeFromParent();
+      display.dispose();
       tail.material.dispose();
       for (const mesh of near.children)
         if (mesh.isInstancedMesh) mesh.dispose();

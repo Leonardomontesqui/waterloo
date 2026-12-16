@@ -5,6 +5,7 @@ import { canvas } from "./build";
 import { human } from "./people";
 import { Player, clamp, delta } from "./motion";
 import { censor, segments } from "./moderation.js";
+import { fenceBayAt, pullBars } from "./lot-fence.js";
 import {
   playerName,
   cleanName,
@@ -15,6 +16,7 @@ import {
   snapshot,
   states,
   carOf,
+  rideOf,
   validSnapshot,
   cleanChat,
 } from "./session";
@@ -62,6 +64,8 @@ function nameTag(name) {
   return label;
 }
 
+const passenger = { kind: "passenger" };
+
 export function multiplayer(
   scene,
   cast,
@@ -75,6 +79,9 @@ export function multiplayer(
   struck,
   heard,
   robbed,
+  noticed,
+  sawed,
+  carry,
 ) {
   const pool = new Map(),
     peers = new Map(),
@@ -93,6 +100,64 @@ export function multiplayer(
     self = "",
     status = "";
   const crowd = () => publicKey.test(room);
+  // Joins are grouped for a moment. A leave waits so a quick reconnect
+  // shows nothing at all.
+  const arriving = [],
+    leaving = new Map();
+  let soon, later;
+  function tell(names, verb) {
+    if (!names.length) return;
+    const shown = names.map(censor);
+    noticed(
+      (shown.length === 1
+        ? shown[0]
+        : shown.length === 2
+          ? shown[0] + " and " + shown[1]
+          : shown.length + " people") +
+        " " +
+        verb,
+    );
+  }
+  function arrived(name) {
+    if (leaving.delete(name)) return;
+    arriving.push(name);
+    soon ??= setTimeout(() => {
+      soon = undefined;
+      tell(arriving.splice(0), "joined");
+    }, 2000);
+  }
+  function departed(name) {
+    const i = arriving.indexOf(name);
+    if (i >= 0) return void arriving.splice(i, 1);
+    leaving.set(name, performance.now() + 10000);
+    settle();
+  }
+  function settle() {
+    if (later || !leaving.size) return;
+    const due = Math.min(...leaving.values()) - performance.now();
+    later = setTimeout(
+      () => {
+        later = undefined;
+        const cut = performance.now() + 1500,
+          gone = [];
+        for (const [name, at] of leaving)
+          if (at <= cut) {
+            gone.push(name);
+            leaving.delete(name);
+          }
+        tell(gone, "left");
+        settle();
+      },
+      Math.max(0, due),
+    );
+  }
+  function forget() {
+    clearTimeout(soon);
+    clearTimeout(later);
+    soon = later = undefined;
+    arriving.length = 0;
+    leaving.clear();
+  }
   function refresh() {
     const summary =
       slot < 0
@@ -141,6 +206,7 @@ export function multiplayer(
     old?.close(1000);
     for (const id of peers.keys()) remove(id);
     far.clear();
+    forget();
     slot = -1;
     last = "";
     next = 0;
@@ -200,6 +266,12 @@ export function multiplayer(
     heard(self, text, true);
     return true;
   }
+  function cut(id, side) {
+    if (slot < 0 || socket?.readyState !== 1) return;
+    next = 0;
+    send(performance.now());
+    socket.send(JSON.stringify(side ? ["cut", id, side] : ["bend", id]));
+  }
   function steal(car) {
     if (slot < 0 || socket?.readyState !== 1) return;
     next = 0;
@@ -244,6 +316,14 @@ export function multiplayer(
           heard(cleanName(name) || playerName(who), line, false);
         return;
       }
+      if (id === "joined" || id === "left") {
+        if (!Array.isArray(data)) return;
+        const [who, name] = data,
+          clean = cleanName(name) || playerName(who);
+        if (who !== slot && clean !== self)
+          (id === "joined" ? arrived : departed)(clean);
+        return;
+      }
       if (id === "stolen") {
         if (!Array.isArray(data)) return;
         const [who, car] = data;
@@ -258,6 +338,16 @@ export function multiplayer(
       }
       if (id === "park") {
         parked(data);
+        return;
+      }
+      if (id === "cut") {
+        if (Array.isArray(data)) sawed(data[0], data[1], 0, false, data[2]);
+        return;
+      }
+      if (id === "cuts") {
+        if (Array.isArray(data))
+          for (const [bay, side, age, mode] of data)
+            sawed(bay, side, age, true, mode);
         return;
       }
       if (id === "parked") {
@@ -308,10 +398,8 @@ export function multiplayer(
       )
         return;
       if (!data) {
-        const name = peers.get(id)?.name;
         remove(id);
         refresh();
-        if (!crowd() && name) notify(censor(name) + " left");
         return;
       }
       if (!validSnapshot(data)) return;
@@ -326,11 +414,11 @@ export function multiplayer(
         };
         peers.set(id, peer);
         refresh();
-        if (!crowd()) notify(censor(peer.name) + " joined");
       } else if (cleanName(time)) peer.name = cleanName(time);
+      const sent = peer.samples.at(-1)?.data ?? data;
       if (
         peer.zone !== data[0] ||
-        Math.hypot(peer.x - data[1], peer.z - data[2]) > 7 ||
+        Math.hypot(sent[1] - data[1], sent[2] - data[2]) > 7 ||
         now - peer.last > 600
       ) {
         peer.samples.length = 0;
@@ -390,18 +478,51 @@ export function multiplayer(
         b = q[1] || a;
       const t = clamp((at - a.at) / Math.max(1, b.at - a.at), 0, 1);
       const blend = (i) => a.data[i] + (b.data[i] - a.data[i]) * t;
-      const x = blend(1),
-        z = blend(2);
-      const dist = Math.hypot(p.x - x, p.z - z);
-      p.x = x;
-      p.z = z;
+      const packet = t > 0.5 ? b.data : a.data;
+      const { x: fromX, y: fromY, z: fromZ, aboard: seat } = p;
+      p.x = blend(1);
+      p.z = blend(2);
+      p.y = (a.data[9] ?? 0) * (1 - t) + (b.data[9] ?? 0) * t;
       p.angle = a.data[3] + delta(a.data[3], b.data[3]) * t;
+      // Each browser runs its own buses, so a passenger follows the local
+      // copy of the vehicle instead of the position on their own screen.
+      const ride = rideOf(packet);
+      if (
+        ride &&
+        a.data.length === b.data.length &&
+        a.data[11] === b.data[11]
+      ) {
+        ride.x = blend(12);
+        ride.y = blend(13);
+        ride.z = blend(14);
+        ride.heading = a.data[15] + delta(a.data[15], b.data[15]) * t;
+        ride.seat = blend(16);
+      }
+      const carried = !!ride && carry(p, ride);
+      const vehicle = carried ? ride.code : -1;
+      p.aboard = ride;
+      let dist = 0;
+      if (p.vehicle !== vehicle) {
+        const shift = [fromX - p.x, fromY - p.y, fromZ - p.z];
+        p.shift =
+          p.vehicle !== undefined && Math.hypot(...shift) < 3 ? shift : null;
+        p.vehicle = vehicle;
+      } else if (carried) dist = Math.hypot(ride.x - seat.x, ride.z - seat.z);
+      else dist = Math.hypot(p.x - fromX, p.z - fromZ);
+      if (p.shift) {
+        const fade = Math.exp(-9 * dt);
+        p.shift = p.shift.map((v) => v * fade);
+        p.x += p.shift[0];
+        p.y += p.shift[1];
+        p.z += p.shift[2];
+        if (Math.hypot(...p.shift) < 0.005) p.shift = null;
+      }
+      const { x, z } = p;
       p.speed = now - p.last > 450 ? 0 : blend(5);
       // Let automatic doors anticipate an approaching friend even when
       // their character is outside the current visibility radius.
       p.vx = Math.sin(p.angle) * p.speed;
       p.vz = Math.cos(p.angle) * p.speed;
-      p.y = (a.data[9] ?? 0) * (1 - t) + (b.data[9] ?? 0) * t;
       const swing = p.action === "punch";
       if (
         tickGesture(p, dt) &&
@@ -417,8 +538,7 @@ export function multiplayer(
       }
       const range = Math.hypot(player.x - x, player.z - z, player.y - p.y);
       // Remote rigs are allocated on first sight and reused by room slot.
-      const packet = t > 0.5 ? b.data : a.data;
-      if (p.zone !== zone() || range > 78) {
+      if (p.zone !== zone() || range > 78 || (ride && !carried)) {
         if (p.pose) p.pose.root.visible = false;
         const rig = pool.get(id);
         if (rig?.other.car) {
@@ -469,6 +589,15 @@ export function multiplayer(
           : Math.min(1, Math.max(0, (packet[6] - (other.jet ? 0.5 : 0)) / 0.2));
       other.lean = blend(7);
       const cycle = packet.length === 12 && packet[11] === 1;
+      other.item = packet.length === 12 && packet[11] >= 2 ? "chainsaw" : null;
+      other.sawing = packet.length === 12 && packet[11] === 3;
+      if (packet.length === 12 && packet[11] === 4) {
+        other.bending ??= {
+          bay: fenceBayAt(x, z, 1.1, (b) => b.kind === "steel" && !b.bent),
+          pull: 0,
+        };
+        if (other.bending.bay) pullBars(other, other.bending, dt);
+      } else other.bending = other.bars = null;
       if (!(packet[4] >= 3 && packet[4] <= 7)) other.board = null;
       else if (
         !other.board ||
@@ -485,6 +614,13 @@ export function multiplayer(
       if (carOf(packet) >= 0 && fleet)
         fleet.remote(other, packet[11], packet[12], packet[13], range);
       else if (other.car) release(other);
+      if (ride) {
+        other.seated = ride.seat > 0 ? passenger : null;
+        other.seatBlend = ride.seat;
+      } else if (other.seated === passenger) {
+        other.seated = null;
+        other.seatBlend = 0;
+      }
       if (!other.board) other.stride += dist / Player.strideLength(other.speed);
       pose(dt);
       const width = clamp(range * 0.108, 0.814, 3.2);
@@ -574,6 +710,7 @@ export function multiplayer(
     say,
     crowd,
     steal,
+    cut,
     openDoor,
     gesture,
     clock: () => (slot < 0 ? null : (performance.now() + offset) / 1000),

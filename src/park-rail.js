@@ -1,3 +1,5 @@
+import { CatmullRomCurve3, Vector3 } from "three";
+
 // The east running rail bends around the end of Silver Lake before
 // meeting Caroline. These points continue the campus survey south from
 // the last campus tile. West is offset by the same gauge-centre distance.
@@ -24,6 +26,16 @@ export const lakeApproach = [
   [980.86, 1300.74],
 ];
 
+// Horizontal offset from the outer running line and height above its
+// datum. The same crown and sloping shoulder are drawn by trackBallast.
+export const ballastProfile = [
+  [1.89, 0.018],
+  [2.17, -0.056],
+];
+const [[rim, top], [toe, bottom]] = ballastProfile;
+export const trackSpacing = 6.5;
+export const waterSpan = [1016.43, 1047.03];
+
 // The island and both of its crossings stay on the original datum.
 // A shallow vertical curve meets the level decks over Laurel Creek.
 export function lakeRailY(z) {
@@ -33,6 +45,52 @@ export function lakeRailY(z) {
   const d =
     ((ramp * ramp) / 0.34 + Math.max(0, Math.min(t - 0.17, 0.66))) / 0.83;
   return -7.79 * (t > 0.83 ? 1 - (ramp * ramp) / 0.2822 : d);
+}
+
+// The shore walls are built before the train meshes. Sample the same
+// survey curve as railLine, offsetting along the normal before looking
+// up the two running lines at a common Z, as in trackBallast.
+const curve = new CatmullRomCurve3(
+  lakeApproach.map(([x, z]) => new Vector3(x, 0, z)),
+);
+const west = [],
+  east = [];
+const steps = (lakeApproach.length - 1) * 8;
+for (let i = 0; i <= steps; i++) {
+  const p = curve.getPoint(i / steps);
+  const v = curve.getTangent(i / steps);
+  east.push(p);
+  west.push(new Vector3(p.x - trackSpacing * v.z, 0, p.z + trackSpacing * v.x));
+}
+
+function lateral(line, x, z) {
+  let lo = 0,
+    hi = line.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (line[mid].z < z) lo = mid;
+    else hi = mid;
+  }
+  const a = line[lo],
+    b = line[hi];
+  const dx = b.x - a.x,
+    dz = b.z - a.z;
+  return ((x - a.x) * dz - (z - a.z) * dx) / Math.hypot(dx, dz);
+}
+
+// The terrain continues beneath the rail bridge and dips below the gravel
+// on the approach to Erb. Street outlines are rounded to 5 cm, so overlap
+// the final cut by half a grid cell.
+export function parkBallast(x, z) {
+  if (x < 690 || x > 985 || z < east[0].z || z > east.at(-1).z + 0.025) return;
+  const side = Math.max(lateral(east, x, z), -lateral(west, x, z));
+  if (side > toe) {
+    if (z >= waterSpan[0] && z <= waterSpan[1] && side <= 3.14)
+      return -7.824;
+    return;
+  }
+  const t = Math.max(0, (side - rim) / (toe - rim));
+  return lakeRailY(z) + top + (bottom - top) * t;
 }
 
 // Clear openings on both sides of the two crossings at the lake inlet.

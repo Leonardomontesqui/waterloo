@@ -1,6 +1,7 @@
 import { Build, textures as t, PI } from "./build";
 import { Vector3 } from "three";
 import { partitionRun, office } from "./office-doors";
+import { insetRun } from "./plan.js";
 export { office };
 
 const white = 0xe6e3dd;
@@ -10,13 +11,13 @@ export const rect = (a, c, n, s) => [
   [c, s],
   [a, s],
 ];
-export function plate(b, p, y, holes = [], depth = 0.264, finish = t.terrazzo) {
+export function plate(b, p, y, holes = [], depth = 0.264, finish = t.terrazzo, lip = 0) {
   b.floor(p, y, finish, holes);
   if (!depth) return;
   b.floor(p, y - depth, t.painted, holes, true);
   for (const q of [p, ...holes]) {
     for (let i = 0; i < q.length; i++)
-      b.line(q[i], q[(i + 1) % q.length], y - depth / 2, 0.021, depth, white);
+      b.line(q[i], q[(i + 1) % q.length], y - (depth - lip) / 2, 0.021, depth + lip, white);
   }
 }
 
@@ -80,7 +81,14 @@ export function partitions(b, doors, y, top) {
         return;
       }
       b.line(A, C, y + (head + h) / 2, width, h - head, type);
-      if (!head) b.line(A, C, y + 0.057, width + 0.019, 0.108, 0x535554);
+      if (!head)
+        b.line(
+          ...insetRun(A, C, 0.003),
+          y + 0.057,
+          width + 0.019,
+          0.108,
+          0x535554,
+        );
     };
     // A fixed leaf blocks movement like the rest of its run. Split only
     // the finish, with the same rule for glazed and opaque partitions.

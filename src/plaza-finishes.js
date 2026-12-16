@@ -1,21 +1,30 @@
+import { Vector3 } from "three";
 import { finishCourt } from "./court-finishes";
 import { finishWest } from "./west-finishes";
 import { finishPho } from "./pho-finishes";
 // Surface details specific to the Plaza. The repeating printed patterns use
 // the actual shop axes. Derivative filtering keeps grout and laminates from
 // crawling across the screen on a phone.
-export function localFinish(mat, body, axes = row) {
-  mat.customProgramCacheKey = () => axes + body;
+export function localFinish(mat, body, [origin, turn] = row) {
+  mat.customProgramCacheKey = () => body;
   mat.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "#include <map_fragment>",
-      `
+    shader.uniforms.plazaOrigin = { value: origin };
+    shader.uniforms.plazaTurn = { value: turn };
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "void main() {",
+        "uniform vec3 plazaOrigin;\nuniform mat2 plazaTurn;\nvoid main() {",
+      )
+      .replace(
+        "#include <map_fragment>",
+        `
    #include <map_fragment>
    vec3 plazaPos=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
-   ${axes}
+   plazaPos-=plazaOrigin;
+   plazaPos.xz=plazaTurn*plazaPos.xz;
    ${body}
   `,
-    );
+      );
   };
 }
 const diamond = `
@@ -68,19 +77,20 @@ const shingle = `
   float speck=fract(sin(dot(floor(p*vec2(23.,12.)),vec2(9.4831,3.114)))*5375.057);
   diffuseColor.rgb=vec3(.104,.068,.049)*tile*(.96+.067*sin(2.47*p.x+2.15*p.y)+.531*(speck-.5)*(1.-smoothstep(.074,.33,w)));
 `;
-const west = `plazaPos-=vec3(441.77,0.,159.18);
-    plazaPos.xz=mat2(-.40832985,.912834,-.912834,-.40832985)*plazaPos.xz;`;
-const row = `plazaPos-=vec3(421.,3.554,61.37);
-   plazaPos.xz=mat2(.99955,.0299955,-.0299955,.99955)*plazaPos.xz;`;
-const restaurant = `plazaPos-=vec3(398.74,3.302,71.28);
-   plazaPos.xz=mat2(.700284,.713864,-.713864,.700284)*plazaPos.xz;`;
+// Each block's origin and shop axes. They are uniforms, so one finish
+// compiles once for every block that uses it.
+const frame = (x, y, z, c, s) => [new Vector3(x, y, z), [c, s, -s, c]];
+const court = frame(0, 0, 0, 1, 0);
+const west = frame(441.77, 0, 159.18, -0.40832985, 0.912834);
+const row = frame(421, 3.554, 61.37, 0.99955, 0.0299955);
+const restaurant = frame(398.74, 3.302, 71.28, 0.700284, 0.713864);
 export function finishPlaza(o, name, textures, code) {
   const finish = (m, detail) =>
     localFinish(
       m,
       detail,
       code === "Court"
-        ? " "
+        ? court
         : code === "PH"
           ? restaurant
           : code === "West"
@@ -108,14 +118,17 @@ export function finishPlaza(o, name, textures, code) {
   // colour of the fascia at a grazing angle. The exposed edges and
   // corner flashings keep their own profiles in the mesh.
   if (name === "Arcade siding")
-    finish(o.material, `
+    finish(
+      o.material,
+      `
       float band=plazaPos.y/.137;
       float fw=max(fwidth(band),.001);
       float bead=abs(fract(band+.5)-.5);
       float lip=1.-smoothstep(.015-fw*.5,.052+fw*.5,bead);
       float relief=.127*(fract(band)-.5)-.321*lip;
       diffuseColor.rgb*=1.+relief*(1.-smoothstep(.18,.94,fw));
-    `);
+    `,
+    );
   if (name === "Heather brown shingles") finish(o.material, shingle);
   if (name === "Blue café mosaic") finish(o.material, diamond);
   if (name === "Sand mosaic") finish(o.material, mosaic);

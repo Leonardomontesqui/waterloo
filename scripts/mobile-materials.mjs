@@ -9,11 +9,13 @@ const files = readdirSync("public", { recursive: true }).filter(
 for (const f of files) {
   const dest = join("public/mobile", f);
   const width =
-    f === "ballawley_park.webp"
-      ? 768
-      : /-(?:nor_gl|arm)\.webp$/.test(f)
-        ? 256
-        : 512;
+    f === "art/CityFacades.webp"
+      ? 1024
+      : f === "ballawley_park.webp"
+        ? 768
+        : /-(?:nor_gl|arm)\.webp$/.test(f)
+          ? 256
+          : 512;
   mkdirSync(dirname(dest), { recursive: true });
   execFileSync("cwebp", [
     "-quiet",

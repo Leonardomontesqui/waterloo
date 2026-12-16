@@ -439,7 +439,7 @@ export const layers = [
 
 // prettier-ignore
 export const entries = [
-  ["West entrance",-446.6,-272.35,0.774,-1.5708,2.121],
+  ["West entrance",-446.594,-272.35,0.774,-1.5708,2.121],
   ["South dining hall",-411.205,-252.15,0.774,0,2.121],
   ["East entrance",-365.45,-288.53,0.774,1.5708,2.121],
 ];

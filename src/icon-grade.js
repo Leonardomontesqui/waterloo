@@ -1,9 +1,11 @@
+import { axes } from "./plan.js";
 import { phillipGrade, phillipX } from "./phillip-grade.js";
 import { wcriGrade } from "./wcri-grade.js";
 
 // Absolute metres above Davis. The stores and the two apartment lobbies
 // share one floor. The vehicle passage falls gently toward the car park.
 export const iconFloor = 4.432;
+export const iconFrame = axes(640, -322, 0.03235 - Math.PI / 2);
 export const iconEast = (z) => 678 + 0.028 * (z + 390);
 // The parking ramp runs north between the long concrete cheeks. The
 // upper and lower faces of each concrete wall use independent stations.

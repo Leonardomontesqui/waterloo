@@ -136,7 +136,7 @@ export function counter(b, s, x, z, w, face = 0) {
     accent = paint(s),
     tim = s.kind === "tim";
   box(0, 1.73, -2.48, w, 3.46, 0.16, dark);
-  box(0, 3.32, -1.06, w, 0.16, 3.14, 0x453b32);
+  box(0, 3.32, -1.06, w + 0.032, 0.16, 3.14, 0x453b32);
   box(0, 2.978, 0.29, w, 0.765, 0.34, dark);
   box(0, 2.591, 0.28, w - 0.08, 0.033, 0.09, ivory, t.lit);
   screen(

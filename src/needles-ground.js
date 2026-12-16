@@ -88,7 +88,8 @@ function outside(b) {
         f.surface(f.run),
       );
     }
-    for (const s of [-f.width / 2, f.width / 2]) {
+    const half = f.width / 2 - (Math.abs(z - 145.428) < 0.02 ? 0.02 : 0);
+    for (const s of [-half, half]) {
       if (x > -2 && z < 163 && x < 1) continue;
       abutment(b, f.at(0, s), f.at(f.run, s), f.surface(0), f.surface(f.run));
     }
@@ -107,7 +108,8 @@ function outside(b) {
     [[1.639, 166.84], [1.639, 163.443], 1.677],
   ]) {
     gradeRail(b, a, c, y, y);
-    abutment(b, a, c, y, y);
+    const inset = y === 0.839 ? Math.sign(145.428 - a[1]) * 0.02 : 0;
+    abutment(b, [a[0], a[1] + inset], [c[0], c[1] + inset], y, y);
   }
 }
 // The parking slab is drawn as part of B1. Exclude it from the field
